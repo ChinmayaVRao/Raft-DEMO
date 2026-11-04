@@ -6,6 +6,7 @@ import socket
 import subprocess
 import sys
 import time
+import threading
 import urllib.request
 
 ROOT=pathlib.Path(__file__).resolve().parent
@@ -16,6 +17,20 @@ PORTS={1:19101,2:19102,3:19103}
 PEERS=','.join(f'{i}:{p}' for i,p in PORTS.items())
 PROCS={}
 EVENTS=[]
+DASHBOARD='--dashboard' in sys.argv
+MONITOR_STOP=threading.Event()
+MONITOR=None
+
+def monitor():
+    """Machine-readable observations for the Java dashboard (not RPC traffic)."""
+    while not MONITOR_STOP.is_set():
+        for i in PORTS:
+            s=status(i)
+            print(f'SNAPSHOT {s or f"id={i} role=OFFLINE"}',flush=True)
+        MONITOR_STOP.wait(.15)
+
+def presentation_pause():
+    if DASHBOARD:time.sleep(2.5)
 
 def note(msg):
     line=f'{datetime.datetime.now().isoformat(timespec="milliseconds")} {msg}'
@@ -45,7 +60,8 @@ def leader(ids,timeout=20):
 def start(i,label=None):
     d=DATA/f'node{i}';d.mkdir(parents=True,exist_ok=True)
     f=open(EVIDENCE/(label or f'node{i}.log'),'w',encoding='utf-8')
-    p=subprocess.Popen(['java','-cp',str(OUT),'RaftNode',str(i),str(PORTS[i]),PEERS,str(d)],stdout=f,stderr=subprocess.STDOUT)
+    # A short socket directory avoids the Windows AF_UNIX path limit on newer JDKs.
+    p=subprocess.Popen(['java','-Djdk.net.unixdomain.tmpdir=out','-cp',str(OUT),'RaftNode',str(i),str(PORTS[i]),PEERS,str(d)],cwd=ROOT,stdout=f,stderr=subprocess.STDOUT)
     PROCS[i]=(p,f)
     note(f'STARTED_PROCESS node={i} pid={p.pid}')
 
@@ -72,6 +88,9 @@ try:
                 raise RuntimeError(f'Port {port} is occupied. Close old Raft processes before running.')
     subprocess.run(['javac','-encoding','UTF-8','-d',str(OUT),str(ROOT/'src'/'RaftNode.java')],check=True)
     for i in PORTS:start(i)
+    if DASHBOARD:
+        MONITOR=threading.Thread(target=monitor,daemon=True)
+        MONITOR.start()
     end=time.monotonic()+8
     while time.monotonic()<end and not all(status(i) for i in PORTS):
         for i,(p,_) in PROCS.items():
@@ -79,9 +98,11 @@ try:
         time.sleep(.15)
     if not all(status(i) for i in PORTS):raise RuntimeError('Nodes did not all start; inspect evidence/node*.log')
     old=leader([1,2,3]);note(f'PASS initial unique leader: node {old}')
+    presentation_pause()
     stop(old);note(f'Killed leader node {old}')
     alive=[i for i in PORTS if i!=old]
     new=leader(alive);note(f'PASS reelection: node {new}')
+    presentation_pause()
     other=next(i for i in alive if i!=new)
     stop(other);stop(new)
     start(new,'isolated.log')
@@ -89,11 +110,14 @@ try:
     s=status(new)
     assert s and 'role=LEADER' not in s, f'Isolated node incorrectly became leader: {s}'
     note(f'PASS isolated node cannot become leader without quorum: {s}')
+    presentation_pause()
     note('ALL DEMONSTRATION ASSERTIONS PASSED')
 except Exception as ex:
     note(f'FAIL {ex!r}')
     sys.exit(1)
 finally:
+    MONITOR_STOP.set()
+    if MONITOR:MONITOR.join(timeout=4)
     for p,f in PROCS.values():
         if p.poll() is None:
             if sys.platform == 'win32':

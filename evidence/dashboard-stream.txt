@@ -1,0 +1,102 @@
+2026-11-04T14:17:15.964 STARTED_PROCESS node=1 pid=13716
+2026-11-04T14:17:15.976 STARTED_PROCESS node=2 pid=24260
+2026-11-04T14:17:15.986 STARTED_PROCESS node=3 pid=15928
+SNAPSHOT id=1 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=2 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=3 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=1 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=2 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=3 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=1 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=2 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=3 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=1 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=2 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=3 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=1 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=2 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=3 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=1 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=2 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=3 role=FOLLOWER term=0 leader=-1 votedFor=-1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+2026-11-04T14:17:17.940 PASS initial unique leader: node 1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=1 role=LEADER term=1 leader=1 votedFor=1
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+2026-11-04T14:17:21.034 STOPPED_PROCESS node=1 pid=13716 returncode=1
+2026-11-04T14:17:21.034 Killed leader node 1
+SNAPSHOT id=1 role=OFFLINE
+SNAPSHOT id=2 role=FOLLOWER term=1 leader=1 votedFor=1
+SNAPSHOT id=3 role=FOLLOWER term=1 leader=1 votedFor=1
+2026-11-04T14:17:22.597 PASS reelection: node 3
+SNAPSHOT id=1 role=OFFLINE
+SNAPSHOT id=2 role=FOLLOWER term=2 leader=3 votedFor=3
+SNAPSHOT id=3 role=LEADER term=2 leader=3 votedFor=3
+SNAPSHOT id=1 role=OFFLINE
+SNAPSHOT id=2 role=FOLLOWER term=2 leader=3 votedFor=3
+SNAPSHOT id=3 role=LEADER term=2 leader=3 votedFor=3
+2026-11-04T14:17:25.482 STOPPED_PROCESS node=2 pid=24260 returncode=1
+SNAPSHOT id=1 role=OFFLINE
+2026-11-04T14:17:25.874 STOPPED_PROCESS node=3 pid=15928 returncode=1
+2026-11-04T14:17:25.886 STARTED_PROCESS node=3 pid=25112
+SNAPSHOT id=2 role=OFFLINE
+SNAPSHOT id=3 role=FOLLOWER term=2 leader=-1 votedFor=3
+SNAPSHOT id=1 role=OFFLINE
+SNAPSHOT id=2 role=OFFLINE
+SNAPSHOT id=3 role=CANDIDATE term=4 leader=-1 votedFor=3
+2026-11-04T14:17:29.907 PASS isolated node cannot become leader without quorum: id=3 role=CANDIDATE term=5 leader=-1 votedFor=3
+SNAPSHOT id=1 role=OFFLINE
+SNAPSHOT id=2 role=OFFLINE
+SNAPSHOT id=3 role=CANDIDATE term=6 leader=-1 votedFor=3
+SNAPSHOT id=1 role=OFFLINE
+2026-11-04T14:17:32.408 ALL DEMONSTRATION ASSERTIONS PASSED
+SNAPSHOT id=2 role=OFFLINE
+SNAPSHOT id=3 role=CANDIDATE term=7 leader=-1 votedFor=3

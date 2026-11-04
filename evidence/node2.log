@@ -1,21 +1,5 @@
-Exception in thread "main" java.io.IOException: Unable to establish loopback connection
-	at java.base/sun.nio.ch.PipeImpl$Initializer.init(PipeImpl.java:96)
-	at java.base/sun.nio.ch.PipeImpl.<init>(PipeImpl.java:186)
-	at java.base/sun.nio.ch.WEPollSelectorImpl.<init>(WEPollSelectorImpl.java:78)
-	at java.base/sun.nio.ch.WEPollSelectorProvider.openSelector(WEPollSelectorProvider.java:33)
-	at java.base/java.nio.channels.Selector.open(Selector.java:295)
-	at jdk.httpserver/sun.net.httpserver.ServerImpl.<init>(ServerImpl.java:148)
-	at jdk.httpserver/sun.net.httpserver.HttpServerImpl.<init>(HttpServerImpl.java:45)
-	at jdk.httpserver/sun.net.httpserver.DefaultHttpServerProvider.createHttpServer(DefaultHttpServerProvider.java:35)
-	at jdk.httpserver/com.sun.net.httpserver.HttpServer.create(HttpServer.java:152)
-	at RaftNode.start(RaftNode.java:159)
-	at RaftNode.main(RaftNode.java:171)
-Caused by: java.net.SocketException: Invalid argument: connect
-	at java.base/sun.nio.ch.UnixDomainSockets.connect0(Native Method)
-	at java.base/sun.nio.ch.UnixDomainSockets.connect(UnixDomainSockets.java:126)
-	at java.base/sun.nio.ch.UnixDomainSockets.connect(UnixDomainSockets.java:122)
-	at java.base/sun.nio.ch.SocketChannelImpl.connect(SocketChannelImpl.java:950)
-	at java.base/java.nio.channels.SocketChannel.open(SocketChannel.java:281)
-	at java.base/sun.nio.ch.PipeImpl$Initializer$LoopbackConnector.run(PipeImpl.java:123)
-	at java.base/sun.nio.ch.PipeImpl$Initializer.init(PipeImpl.java:78)
-	... 10 more
+1793782036280 id=2 role=FOLLOWER term=0 leader=-1 EVENT=STARTED
+1793782037681 id=2 role=FOLLOWER term=1 leader=-1 EVENT=VOTE_GRANTED_TO_1
+1793782037700 id=2 role=FOLLOWER term=1 leader=1 EVENT=HEARTBEAT_FROM_1
+1793782042579 id=2 role=FOLLOWER term=2 leader=-1 EVENT=VOTE_GRANTED_TO_3
+1793782042589 id=2 role=FOLLOWER term=2 leader=3 EVENT=HEARTBEAT_FROM_3
