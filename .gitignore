@@ -1,0 +1,21 @@
+# Build & compiled artifacts
+/out/
+*.class
+
+# Runtime node WAL / metadata directories
+/data/
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+
+# Temporary, crash, and log files
+*.tmp
+*.log
+hs_err_pid*
+replay_pid*
+
+# OS metadata
+.DS_Store
+Thumbs.db

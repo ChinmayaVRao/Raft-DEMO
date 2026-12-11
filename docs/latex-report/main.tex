@@ -1,0 +1,849 @@
+\documentclass[12pt,a4paper]{report}
+
+% Packages
+\usepackage[utf8]{inputenc}     % UTF-8 support for pdfLaTeX
+\usepackage[T1]{fontenc}        % Clean T1 font encoding for pdfLaTeX
+\usepackage{times}              % Times New Roman font
+\usepackage{setspace}           % Line spacing
+\usepackage[a4paper, left=1.5in, right=1in, top=1in, bottom=1in, headheight=16pt]{geometry}
+\usepackage{titlesec}           % Chapter/section formatting
+\usepackage{fancyhdr}           % Header/Footer
+\usepackage{graphicx}           % Figures
+\usepackage[hidelinks]{hyperref}% Hyperlinks
+\usepackage{tocloft}            % TOC formatting
+\usepackage{etoolbox}           % Needed for patching TOC entries
+\usepackage{amsmath,amssymb}    % Mathematical notation
+\usepackage{booktabs}           % Clean academic tables
+\usepackage{array}              % Extended column formatting
+\usepackage{float}              % Controlled figure/table placement
+\usepackage{listings}           % Pseudocode formatting
+\usepackage{xcolor}             % Subtle accent colors for code blocks
+
+% Prevent overfull hbox warnings around long \texttt identifiers
+\emergencystretch=1.5em
+
+% Code/pseudocode listing style
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  frame=single,
+  rulecolor=\color{black!35},
+  backgroundcolor=\color{black!3},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  xleftmargin=4pt,
+  xrightmargin=4pt
+}
+
+% Line spacing
+\onehalfspacing
+
+% Title formatting
+\titleformat{\chapter}[hang]{\bfseries\centering\LARGE}{Chapter \thechapter}{1em}{}
+\titleformat{\section}[hang]{\bfseries\Large}{\thesection}{1em}{}
+
+% Fancy Header/Footer
+\pagestyle{fancy}
+\setlength{\headheight}{16pt}
+\fancyhf{}
+\lhead{\textit{Fault-Tolerant Distributed KV Store Using Raft Consensus}}
+\lfoot{\textit{Dept. of CSE, BMSCE}}
+\rfoot{\textit{Page \thepage}}
+
+% Make chapter pages use fancy style
+\makeatletter
+\let\ps@plain\ps@fancy
+\makeatother
+
+\begin{document}
+
+% ---------- FRONT MATTER: ROMAN NUMBERS ----------
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+% ----- Title Page -----
+\begin{titlepage}
+  \thispagestyle{empty}
+  \centering
+
+  {\Huge \textbf{Fault-Tolerant Distributed Key-Value Store Using Raft Consensus with Adaptive Leader Elections}}\\[0.9cm]
+  \includegraphics[width=0.18\linewidth]{VTU-Logojpg.jpg}\\[0.8cm]
+  {\Large \textbf{MINI PROJECT REPORT}}\\[0.2cm]
+  {\large \textit{Submitted by}}\\[0.45cm]
+  {\large Chinmaya V Rao (1WN24CS077)}\\
+  {\large Deval Subramanya M (1WN24CS090)}\\
+  {\large Shreevatsa N P (1BM25CS519)}\\
+  {\large Dilip Naika K (1WN24CS095)}\\[0.65cm]
+  {\itshape in partial fulfillment for the award of the degree of}\\[0.15cm]
+  {\Large \textbf{BACHELOR OF ENGINEERING}}\\[0.2cm]
+  {\large in}\\[0.2cm]
+  {\Large \textbf{COMPUTER SCIENCE AND ENGINEERING}}\\[0.8cm]
+  {\large Under the Guidance of}\\
+  {\large \textbf{Prof. Chaitra S P}}\\
+  {\large Assistant Professor, Department of CSE, BMSCE}
+  \vfill
+  \includegraphics[width=0.18\linewidth]{bmscelogo.jpg}\\[0.45cm]
+  {\Large \textbf{B.M.S. COLLEGE OF ENGINEERING}}\\
+  {\large (Autonomous Institution under VTU)}\\
+  {\large BENGALURU - 560019}\\
+  {\large Academic Year - 2026--2027}
+
+\end{titlepage}
+
+% ----- Certificate -----
+\chapter*{Certificate}
+\thispagestyle{empty}
+\vspace{1.5cm}
+This is to certify that the mini project report entitled \textbf{Fault-Tolerant Distributed Key-Value Store Using Raft Consensus with Adaptive Leader Elections} is a bonafide work carried out by \textbf{Chinmaya V Rao (USN: 1WN24CS077)}, \textbf{Deval Subramanya M (USN: 1WN24CS090)}, \textbf{Shreevatsa N P (USN: 1BM25CS519)}, and \textbf{Dilip Naika K (USN: 1WN24CS095)} in partial fulfillment of the requirements for the award of the degree of \textbf{Bachelor of Engineering} in \textbf{Computer Science and Engineering}, under my supervision during the academic year 2026--2027. The project report has been approved as it satisfies the academic requirements in respect of Mini Project (23CS5PWMIP) work prescribed for the said degree.
+
+\vspace{2cm}
+\begin{flushleft}
+Guide Signature \hfill HoD Signature \\
+\textbf{Prof. Chaitra S P} \hfill \textbf{Dr. Kavitha Sooda} \\
+Assistant Professor, Dept. of CSE \hfill Professor \& Head, Dept. of CSE
+\end{flushleft}
+\vspace{2cm}
+\begin{flushleft}
+Name and signature of Examiners along with date \\
+\vspace{1cm}
+Examiner 1: \rule{7cm}{0.4pt} \hfill Date: \rule{3cm}{0.4pt} \\
+\vspace{1cm}
+Examiner 2: \rule{7cm}{0.4pt} \hfill Date: \rule{3cm}{0.4pt}
+\end{flushleft}
+
+% ----- Abstract -----
+\chapter*{Abstract}
+\thispagestyle{empty}
+Distributed metadata services, configuration stores, and coordination layers rely on state-machine replication to remain available when individual servers fail while keeping acknowledged data consistent across replicas. The Raft consensus algorithm achieves these properties by electing a single leader that serializes client updates into an ordered, majority-replicated log. In standard Raft deployments, however, both follower failure detection and candidate election retries are driven by fixed randomized timeout intervals. Selecting a short fixed interval accelerates crash detection on quiet networks but triggers premature suspicions and disruptive leader churn during transient latency spikes; selecting a conservative fixed interval suppresses false elections under jitter at the cost of sluggish client-visible recovery after an actual leader crash.
+
+This project designs, implements, and empirically evaluates a complete fault-tolerant distributed key-value store built from scratch in pure Java~25 with zero external runtime dependencies. Each replica executes as an independent operating-system process communicating over HTTP on localhost ports (\texttt{19201--19205}) and persists its consensus state to an isolated directory containing an atomic metadata file (\texttt{meta.dat}) and a length-prefixed, CRC32-checksummed write-ahead log (\texttt{wal.log}) with explicit \texttt{fsync} durability. All protocol state transitions are serialized inside a single-owner event loop (\texttt{RaftCore}) with generation-stamped timers and bounded single-in-flight \texttt{AppendEntries} replication per peer. Clients submit \texttt{PUT}, \texttt{DELETE}, and log-ordered \texttt{GET} commands carrying \texttt{\{clientId, requestSeq\}} identifiers for deterministic duplicate suppression, while followers issue HTTP~307 leader redirect hints.
+
+To investigate recovery-stability trade-offs systematically within the same codebase, we implement an experimental dual-timer policy framework (\texttt{TimerPolicy}) that preserves Raft's voting, log-matching, and majority-commitment rules unchanged. The policy combines an exponentially weighted moving-average (EWMA) follower failure detector driven solely by monotonically sequenced scheduled heartbeats with an independently bounded, randomized exponential candidate-retry timer ($R(f)=\min(R_{\max}, R_0 \cdot 2^{\min(f,3)})$). Rather than making an unverified novelty claim, we investigate this combination as a controlled integration and reproducible evaluation study comparing four policies---Standard fixed timers (Policy~A, plus a canonical $R_0 = D_0$ baseline), Adaptive detection only (Policy~B), Backoff only (Policy~C), and Combined adaptive detection with backoff (Policy~D)---under matched workloads, seeds, and injected faults across 3-node and 5-node clusters.
+
+Before benchmarking, the implementation passed all 25 deterministic Java unit tests (9 in \texttt{PolicyUnitTest}, 8 in \texttt{StorageUnitTest}, and 8 in \texttt{RaftCoreUnitTest}) with zero compiler warnings and cleared a 24/24 multi-process correctness gate across Policies~A, B, C, and~D (613 status snapshots across 16 terms, zero safety violations, full crash/partition/restart durability, and exact single-key linearizability). Across 115 controlled benchmark trials on Windows~11 (Java~25.0.1~LTS, Python~3.13.2), the combined policy (\texttt{COMBINED}) reduced mean client-visible leader-crash recovery time by 44.5\% on 3-node clusters (from 720.25~ms under \texttt{STANDARD} and 914.73~ms under \texttt{A\_CANONICAL} down to 399.94~ms) and by 55.5\% on 5-node clusters (from 721.72~ms down to 321.07~ms), while keeping zero false suspicions under 70$\pm$60~ms delay with 12\% packet loss. Under sudden combined storage-stall and jitter stress (100~ms WAL \texttt{fsync} stall plus 40$\pm$45~ms delay and 8\% loss), pure \texttt{ADAPTIVE} without backoff suffered a 10-election storm (8 failed rounds, 1/3 timed-out trial), whereas \texttt{COMBINED} maintained 0 failed rounds and 100\% write availability across all trials, at the trade-off of slightly higher tail latency on one seed where a clean leader transition occurred. An interactive Java Swing demonstration workbench (\texttt{RaftObservatory}) complements the empirical suite for live panel verification.
+
+% ----- Declaration -----
+\chapter*{DECLARATION}
+\thispagestyle{empty}
+We, hereby declare that the Mini Project work entitled \textbf{Fault-Tolerant Distributed Key-Value Store Using Raft Consensus with Adaptive Leader Elections} is a bonafide work and has been carried out by us under the guidance of \textbf{Prof. Chaitra S P}, Assistant Professor, Department of Computer Science and Engineering, B.M.S. College of Engineering, Bengaluru, in partial fulfillment of the requirements of the degree of Bachelor of Engineering in Computer Science and Engineering of Visvesvaraya Technological University, Belagavi.
+
+We further declare that, to the best of our knowledge and belief, this project has not been submitted either in part or in full to any other university for the award of any degree.
+
+\vspace{0.3cm}
+\begin{flushleft}
+Candidate details:
+\end{flushleft}
+\vspace{0.1cm}
+\begin{center}
+\begin{tabular}{|c|l|c|c|}
+\hline
+\textbf{SL. NO.} & \textbf{Student Name} & \textbf{USN} & \textbf{Student's Signature} \\
+\hline
+1 & Chinmaya V Rao & 1WN24CS077 & \\
+\hline
+2 & Deval Subramanya M & 1WN24CS090 & \\
+\hline
+3 & Shreevatsa N P & 1BM25CS519 & \\
+\hline
+4 & Dilip Naika K & 1WN24CS095 & \\
+\hline
+\end{tabular}
+\end{center}
+\begin{flushleft}
+Place: Bengaluru \\
+Date: \rule{4cm}{0.4pt} \\
+\end{flushleft}
+Certified that these candidates are students of Computer Science and Engineering Department of B.M.S. College of Engineering. They have carried out the mini project work titled ``\textbf{Fault-Tolerant Distributed Key-Value Store Using Raft Consensus with Adaptive Leader Elections}'' as Mini Project work. It is in partial fulfillment for completing the requirement for the award of B.E. degree by VTU.
+\vspace{1cm}
+\begin{flushleft}
+Guide Name: Prof. Chaitra S P \\
+Date: \rule{4cm}{0.4pt} \\
+Signature: \rule{5cm}{0.4pt}
+\end{flushleft}
+
+% ----- Acknowledgment -----
+\chapter*{Acknowledgment}
+\thispagestyle{empty}
+We would like to extend our heartfelt gratitude to all the people involved in completing the Mini Project report successfully. Firstly, we thank our project guide \textbf{Prof. Chaitra S P}, Assistant Professor of the Department of Computer Science and Engineering, B.M.S. College of Engineering, for her constant guidance, constructive review feedback, and motivating suggestions throughout the design, implementation, and experimental evaluation of this project.
+\par\medskip
+We would like to show our respect to \textbf{Dr. Kavitha Sooda}, Head of the Department of Computer Science and Engineering, for providing us with the necessary facilities, academic direction, and institutional support in completing the project.
+\par\medskip
+In addition, we would like to acknowledge the valuable suggestions made by other faculty members from the Department of Computer Science and Engineering along with the encouragement provided by our friends and peers. Lastly, we would like to extend our sincere thanks to our parents for supporting and guiding us throughout this work.
+\newpage
+
+% ----- TOC, LoF, LoT -----
+\tableofcontents
+\thispagestyle{empty}
+\newpage
+\listoffigures
+\thispagestyle{empty}
+\newpage
+\listoftables
+\thispagestyle{empty}
+
+% ---------- MAIN MATTER: ARABIC NUMBERS ----------
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% ----- Chapters -----
+\titleformat{\chapter}[display]
+{\normalfont\bfseries\centering\Large}
+{\chaptername\ \thechapter}
+{0.5cm}
+{\Large}
+
+% ==================== CHAPTER 1 ====================
+\chapter{Introduction}
+
+\section{Background}
+Modern cloud platforms, microservice registries, container orchestrators, and distributed databases depend on strongly consistent key-value stores to coordinate cluster membership, leader leases, locks, and configuration state. When such a coordination service runs on a single machine, any hardware fault, process crash, or disk failure halts the entire dependent application stack. State-machine replication (SMR) solves this vulnerability by running identical deterministic replicas across $N$ independent servers (commonly $N=3$ or $N=5$) so that the service survives up to $\lfloor(N-1)/2\rfloor$ fail-stop crashes without losing acknowledged updates.
+
+Raft, introduced by Ongaro and Ousterhout~\cite{bg_raft2014}, is widely adopted for crash-fault-tolerant SMR because it decomposes consensus into three clearly separated subproblems: leader election, log replication, and safety. A single elected leader accepts client requests, appends ordered commands to a persistent write-ahead log (WAL), replicates them to followers through \texttt{AppendEntries} RPCs, and marks an entry committed once a majority of nodes store it durably. Every replica applies committed log entries in identical index order to a local key-value state machine, producing deterministic results across the cluster.
+
+While Raft's safety guarantees do not depend on wall-clock timing, its availability and recovery speed depend heavily on how followers detect leader silence and how candidates retry contested elections. In standard Raft, followers wait for a fixed randomized election timeout before starting a new term. If that fixed interval is tuned tightly for rapid crash recovery, routine network delay spikes or packet loss can trick healthy followers into suspecting a live leader, triggering unnecessary elections and service pauses. Conversely, a long fixed timeout stabilizes the cluster under variable latency but stretches the outage experienced by clients whenever a real leader crash occurs.
+
+\section{Motivation}
+Our work evolved directly across two implementation milestones. During Review~2, we built a minimal three-node Java election and heartbeat prototype (\texttt{Review-2/Raft-DEMO}) operating on localhost ports \texttt{19101--19103}. That prototype verified basic majority voting, heartbeat maintenance, and replacement election after a leader stop, but intentionally left log replication, durable key-value storage, live network-partition healing, and adaptive timing unimplemented. It also surfaced three concrete engineering hazards documented in our Review~2 report: unsafe metadata-save ordering on step-down, unbounded outbound heartbeat queuing against slow peers, and data-directory cleanup before checking occupied ports.
+
+For Review~3, we set out to resolve those structural hazards and build a complete, auditable distributed key-value store in which timing policies can be swapped cleanly via a single command-line flag (\texttt{--policy}) without changing any safety rule. Examining recent distributed-systems research showed that adaptive election tuning and exponential election backoff have each been studied individually, yet students and practitioners rarely have a transparent, self-contained benchmark testbed that isolates both mechanisms side by side under identical crash, jitter, partition, and disk-stall schedules.
+
+\section{Scope of the Project}
+The project targets fixed-membership clusters of $N=3$ and $N=5$ independent Java~25 processes running on a local Windows host with isolated per-node ports (\texttt{19201--19205}) and storage directories. It supports strongly consistent \texttt{PUT}, \texttt{DELETE}, and log-ordered \texttt{GET} key-value operations, deterministic client retry deduplication via \texttt{\{clientId, requestSeq\}}, CRC32-verified WAL durability with \texttt{fsync}, torn-tail crash recovery, and full-cluster restart.
+
+The fault model covers process crashes, restarts, symmetric peer partitions and heals, packet delay, jitter, packet loss, and simulated storage \texttt{fsync} stalls---all controlled through an explicit runtime fault controller (\texttt{FaultController}) and external Python harness. Byzantine (malicious) faults, dynamic cluster membership reconfiguration, log compaction via snapshots, multi-key transactions, and TLS/cryptographic node authentication are intentionally placed outside the current educational scope and documented honestly as future extensions.
+
+\section{Problem Statement}
+A replicated key-value service must continue serving linearizable client operations after server crashes or transient network disruptions without losing acknowledged writes. In conventional Raft implementations, fixed randomized election timeouts create an inherent operational tension: short fixed intervals accelerate leader failover during quiet periods but provoke false suspicions and repeated election storms under network jitter or loss, whereas long fixed intervals suppress unnecessary elections but prolong client-visible unavailability after genuine crashes. Furthermore, repeated unsuccessful candidate campaigns under contention or partitions can consume bandwidth and delay convergence if retries stay aggressive.
+
+The project addresses this engineering problem by constructing a verified Java Raft key-value store and empirically investigating a combined dual-timer policy---pairing a heartbeat-driven adaptive follower failure detector with an independently bounded, randomized exponential candidate-retry timer---against fixed, adaptive-only, and backoff-only policies under identical workloads and repeatable fault schedules.
+
+\subsection*{Project Objectives}
+\begin{enumerate}
+  \item Design and implement a pure Java~25 Raft consensus engine and replicated key-value store supporting \texttt{PUT}, \texttt{DELETE}, and log-ordered \texttt{GET} with client deduplication, HTTP~307 leader redirects, and single-owner concurrency hardening.
+  \item Implement crash-safe persistence combining atomic metadata updates (\texttt{meta.dat}) with a CRC32-checksummed, \texttt{fsync}-backed write-ahead log (\texttt{wal.log}) capable of conflict truncation, torn-tail recovery, and full-cluster restart.
+  \item Implement four interchangeable timing policies---Standard (Policy~A, plus canonical $R_0 = D_0$), Adaptive failure detection only (Policy~B), Bounded candidate backoff only (Policy~C), and Combined adaptive detection with bounded backoff (Policy~D)---while keeping voting, log-matching, and commitment checks strictly invariant.
+  \item Validate protocol safety and linearizability across all four policies using deterministic Java unit tests and an automated cluster correctness gate covering crashes, live partitions, restarts, and concurrent client retries.
+  \item Quantify client-visible recovery time, election churn, throughput, and p50/p95 latency across 3-node and 5-node clusters under repeatable fault schedules, and provide an interactive Java Swing Observatory UI (\texttt{RaftObservatory}) for live demonstration.
+\end{enumerate}
+
+\subsection*{Originality and Contribution Positioning}
+Our project proposes a Raft timing policy that combines heartbeat-based adaptive failure detection with an independently controlled, capped exponential election-retry timer while preserving all standard Raft voting, log-matching, and commitment rules. Prior literature has already explored constituent ideas separately: Howard et al.~\cite{bg_refloated2015} separated follower and candidate timers with binary exponential candidate backoff while keeping follower timeout ranges fixed; Shiozaki and Nakamura's Dynatune~\cite{ref_shiozaki2026} dynamically tunes election parameters from network measurements but reverts to default parameters when an election starts; and learning-augmented approaches such as BORA~\cite{ref_jung2026} adjust election ordering through risk-bounded advisors. In the public sources reviewed as of November~2026, we did not identify a verified implementation matching our exact complete combination; however, we explicitly avoid claiming ``first of its kind'' status. Instead, we present this work as a controlled engineering integration and reproducible empirical evaluation showing precisely when each timing mechanism helps, when it adds delay, and why safety must remain decoupled from timing heuristics.
+
+\section{SDG Justification}
+\textbf{Domain Area:} Distributed Systems, Fault-Tolerant Computing, and Distributed Data Storage.\\
+\textbf{Primary Sustainable Development Goal:} \textbf{SDG 9 --- Industry, Innovation, and Infrastructure} (specifically Target~9.5, which promotes strengthening scientific research and upgrading technological capabilities of industrial sectors~\cite{bg_sdg9}).
+
+Modern digital public infrastructure---including financial clearing systems, healthcare registries, cloud storage backends, and IoT control planes---depends on resilient distributed coordination software that stays consistent across server crashes and unstable network links. By engineering an open, reproducible Raft key-value store and empirically quantifying how adaptive failure detection and bounded backoff behave under realistic crash, jitter, partition, and disk-stall conditions, this project directly builds technical capability toward more reliable, fault-tolerant digital infrastructure. We note candidly that this work is an educational localhost prototype evaluated under synthetic fault schedules rather than a production deployment with directly measured societal impact; its alignment with SDG~9 lies in foundational reliability engineering and reproducible systems research.
+
+% ==================== CHAPTER 2 ====================
+\chapter{Literature Survey}
+
+\section{Summarize Literature Review}
+In accordance with department guidelines, this survey examines fifteen peer-reviewed journal articles published strictly between \textbf{2024 and 2026} in recognized IEEE, Elsevier, Springer, and MDPI journals (excluding conference proceedings). Foundational protocol documents such as Ongaro and Ousterhout~(2014)~\cite{bg_raft2014} and Howard et al.~(2015)~\cite{bg_refloated2015} are cited separately in the background and references without being counted toward the recent journal survey.
+
+\paragraph{1. Dynamic Tuning of Election Parameters (Shiozaki \& Nakamura, IEEE Access, 2026)~\cite{ref_shiozaki2026}:}
+Shiozaki and Nakamura present Dynatune, an adaptive parameter-tuning mechanism for timely leader failover in state-machine replication built on Raft. Their system continuously monitors inter-node network latency and packet-loss statistics to adjust heartbeat intervals and election-timeout parameters dynamically rather than relying on static operator guesses. Experimental evaluation shows faster crash failover under benign networks alongside fewer spurious elections when latency increases. A key design limitation relative to our study is that when an election actually commences, the described policy falls back to default election parameters rather than maintaining an independent, capped exponential candidate-retry schedule across consecutive failed election rounds. Our work adopts the insight of online latency-driven failure detection while decoupling candidate backoff from follower detection.
+
+\paragraph{2. Learning-Augmented Leader Election via Risk Bounds (Jung \& In, IEEE TNSE, 2026)~\cite{ref_jung2026}:}
+Jung and In propose BORA, a bounded order-risk advisor for provably safe learning-augmented leader election in Raft consensus. Rather than replacing Raft's safety proofs, BORA wraps learned timeout recommendations inside strict risk bounds so that prediction inaccuracies cannot violate consensus safety or cause unbounded liveness stalls. Their analytical and empirical results confirm that machine-learned advisors can reduce election contention when network patterns are predictable, though at the expense of additional estimator complexity and training overhead. This directly reinforces our design decision to bound our lightweight EWMA detector strictly within $[D_{\min}, D_{\max}]$ and cap decreases at 10\% per heartbeat sample so mis-estimation cannot destabilize elections.
+
+\paragraph{3. Asymmetric Consistency for Raft Key-Value Stores (Xiao et al., IEEE IoT Journal, 2026)~\cite{ref_xiao2026}:}
+Xiao et al.\ design an asymmetric consistency protocol tailored specifically to Raft-based distributed key-value stores operating over heterogeneous edge and IoT deployments. Recognizing that full log-ordered quorums penalize read-heavy workloads when node latencies vary sharply, they introduce asymmetric read/write paths that balance consistency guarantees with latency targets across fast and slow replicas. Their measurements highlight the significant latency cost incurred when every read traverses a full Raft quorum round. In our Review~3 prototype, we deliberately implement log-ordered \texttt{READ} entries first to guarantee easily auditable linearizability, and we explicitly benchmark and report that quorum-read overhead as motivated by Xiao et al.
+
+\paragraph{4. Adaptive Raft Protocol in Wireless Networks (Yu et al., Ad Hoc Networks, Elsevier, 2024)~\cite{ref_yu2024}:}
+Yu et al.\ adapt Raft to dynamic wireless ad hoc networks characterized by fluctuating link quality, packet loss, and changing node topology. They model how packet loss inflates election failure rates and introduce topology-aware adjustments and reliability mechanisms to sustain consensus progress when wireless links degrade. While their work confirms that standard fixed-timeout Raft degrades severely once packet loss exceeds a few percent, their solution relies on wireless topology-management machinery outside our fixed-membership localhost prototype. Their findings directly motivate our Scenario~3 benchmark injecting combined delay, jitter, and packet loss via \texttt{FaultController}.
+
+\paragraph{5. RaftOptima for Fault Tolerance and Low Latency (Kondru \& Rajiakodi, IEEE Access, 2024)~\cite{ref_kondru2024}:}
+Kondru and Rajiakodi propose RaftOptima, an optimized crash-fault-tolerant Raft variant targeting enhanced fault tolerance, higher cluster scalability, and lower replication latency. They examine bottlenecks in both leader election and log replication, introducing streamlined message handling and node-priority refinements to curb split votes and speed up consensus commitment across larger clusters. Their evaluation demonstrates measurable latency reductions compared to vanilla Raft, although introducing priority weighting alters uniform candidate fairness. Our project preserves standard unweighted voting fairness and isolates timing-policy changes across both 3-node and 5-node clusters.
+
+\paragraph{6. Enhancing Raft with Network Reliability Modeling (Peng \& Huang, IEEE Trans.\ on Reliability, 2026)~\cite{ref_peng2026}:}
+Peng and Huang investigate how link-level network reliability affects consensus convergence and leader stability in permissioned Raft deployments. They formulate reliability-aware consensus enhancements that account for asymmetric or intermittent packet delivery across peers, demonstrating that ignoring link reliability leads to repeated view changes and wasted election traffic. A limitation for small educational stores is the complexity of maintaining full reliability matrices across every link pair. Our lightweight follower-side EWMA gap tracker captures the observable consequence of link unreliability (irregular heartbeat arrivals) using $O(1)$ arithmetic per scheduled heartbeat.
+
+\paragraph{7. Decoupled Log Replication in LRD-Raft (Yang, Feng, \& Zhang, IEEE IoT Journal, 2025)~\cite{ref_yang2025}:}
+Yang et al.\ introduce LRD-Raft, which decouples payload propagation from consensus ordering to improve efficiency and security in consortium-blockchain IoT systems. By separating bulk data transfer from lightweight consensus metadata, LRD-Raft alleviates leader egress saturation when client values grow large. However, decoupling introduces extra coordination state between data caches and log indices. In our study, we keep unified WAL entries for simplicity and auditability, while bounding outbound replication to a single in-flight \texttt{AppendEntries} RPC per follower so slow peers never cause unbounded queue growth.
+
+\paragraph{8. Double-Layer Raft Architecture (Shang et al., JNCA, Elsevier, 2025)~\cite{ref_shang2025}:}
+Shang et al.\ propose DRaft, a double-layer Raft consensus structure designed to reduce communication complexity and election latency as cluster size grows. By organizing nodes into sub-groups with representative upper-layer coordinators, DRaft limits broadcast fan-out during elections and replication. The trade-off is increased architectural complexity in cross-layer failover and state reconciliation. Because our key-value store targets classic small-quorum clusters ($N=3$ and $N=5$) where single-layer $O(N)$ fan-out is inexpensive, we retain flat Raft membership and compare 3-node versus 5-node recovery scaling directly.
+
+\paragraph{9. Raft with Hybrid Cryptography (Golightly, Modesti, \& Li, Electronics, MDPI, 2026)~\cite{ref_golightly2026}:}
+Golightly et al.\ develop a hybrid cryptographic extension to Raft (combining symmetric encryption and public-key wrapping) to authenticate nodes and protect \texttt{RequestVote} and log replication messages against spoofing and tampering. Their study underscores that standard Raft assumes a trusted, authenticated network where crashed nodes never forge terms or votes. Although cryptographic authentication is outside our localhost prototype's trusted-peer threat model, Golightly et al.'s analysis informs our explicit statement of security boundaries and future production hardening steps.
+
+\paragraph{10. Decentralized Dynamic Heterogeneous Redundancy with Raft (Chen \& Shi, Future Internet, MDPI, 2026)~\cite{ref_chen2026}:}
+Chen and Shi integrate Raft consensus into a decentralized dynamic heterogeneous redundancy architecture to coordinate replica arbitration without introducing a single point of failure. Their results highlight how rapid, predictable leader failover is critical whenever Raft acts as the control plane for active-standby or redundant execution pools, while noting that tuning consensus timers improperly can trigger cascading switchovers. This directly echoes our motivation for evaluating client-visible write-gap distributions rather than merely reporting raw election counts.
+
+\paragraph{11. Evaluation Partitioning and BFT Raft (Deng et al., The Journal of Supercomputing, Springer, 2024)~\cite{ref_deng2024}:}
+Deng et al.\ combine comprehensive node-evaluation partitioning with Byzantine fault tolerance in a Raft-derived consensus protocol using threshold signatures and fast cross-partition responses. Their work improves resilience against malicious nodes and mitigates single-leader bottlenecks in large consortium settings, though at the cost of heavy cryptographic computation and intricate view-change logic. Our work purposefully stays within the crash-fault-tolerant (CFT) domain so that disk \texttt{fsync} latency, network jitter, and timer-policy effects can be measured cleanly without cryptographic overhead masking timing dynamics.
+
+\paragraph{12. Dynamic Scoped Hierarchical Raft for Satellite Networks (Li et al., Autonomous Intelligent Systems, Springer, 2026)~\cite{ref_li2026}:}
+Li et al.\ design a dynamic scoped hierarchical Raft protocol tailored for high-latency, intermittently connected satellite networks. Long propagation delays and intermittent link blackouts routinely break fixed-timeout Raft assumptions, causing perpetual elections unless election scopes and timeouts adapt to link conditions. Although satellite orbital dynamics differ from local clusters, the core lesson---that sudden delay steps and link outages require bounded retry behavior to avoid election storms---directly aligns with our live partition-and-heal and delay-step benchmarks.
+
+\paragraph{13. Reputation-Based Layered Raft-PoA Consensus (Zhang, Wang, \& Shi, Computer Networks, Elsevier, 2024)~\cite{ref_zhang2024}:}
+Zhang et al.\ present a reputation-based layered Raft-PoA protocol for UAV networks where unreliable or lagging nodes are demoted from leadership eligibility based on observed responsiveness. Their evaluation confirms that letting unstable nodes repeatedly trigger candidacies degrades cluster-wide throughput. Rather than permanently demoting nodes via reputation scores, our Policies~C and~D rely on local capped exponential backoff ($f \in \{0,1,2,3\}$) that automatically tempers repeatedly failing candidates while resetting immediately upon valid leader contact.
+
+\paragraph{14. Adaptive Data Maintenance with Erasure-Coded Raft (Yu et al., IEEE Trans.\ on Consumer Electronics, 2024)~\cite{ref_yu_acrs2024}:}
+Yu et al.\ introduce ACRS-Raft, integrating Cauchy Reed--Solomon erasure coding into Raft to lower storage overhead for large distributed datasets while maintaining crash durability. While erasure coding reduces disk footprint at scale, full-log WAL replication remains superior for low-latency metadata key-value stores with small payloads (such as 256-byte values). Their emphasis on verified durable storage recovery aligns with our CRC32-checksummed WAL design and torn-tail corruption tests.
+
+\paragraph{15. Hybrid Raft-PoW Consensus for Split-Vote Mitigation (Uluk\"ok, Sariyildiz, \& Evrim, IEEE Access, 2025)~\cite{ref_ulukok2025}:}
+Uluk\"ok et al.\ hybridize Raft leader election with lightweight proof-of-work competition to break persistent split votes and deter Sybil manipulation in open or poorly configured networks. While computational puzzles break symmetry during simultaneous candidacies, they expend unnecessary CPU energy in trusted CFT clusters. Our prototype instead tests whether purely randomized, capped exponential candidate retry intervals ($R_0=300\text{ ms}$ doubling up to $R_{\max}=2400\text{ ms}$) resolve contention cheaply without computational puzzles.
+
+\begin{table}[H]
+\centering
+\caption{Summary of Recent Journal Literature (2024--2026) and Identified Research Gap}
+\label{tab:lit_summary}
+\scriptsize
+\begin{tabular}{@{}p{2.6cm}p{2.2cm}p{3.6cm}p{4.3cm}@{}}
+\toprule
+\textbf{Study (Year)} & \textbf{Publisher / Venue} & \textbf{Primary Technique} & \textbf{Gap / Relation to Our Study} \\
+\midrule
+Shiozaki \& Nakamura (2026)~\cite{ref_shiozaki2026} & IEEE Access & Latency/loss dynamic election tuning (Dynatune) & Reverts to defaults during elections; lacks separate capped exponential candidate backoff. \\
+Jung \& In (2026)~\cite{ref_jung2026} & IEEE TNSE & Risk-bounded learning-augmented election (BORA) & Higher estimator complexity; motivates our strict $[D_{\min}, D_{\max}]$ and 10\% decay bounds. \\
+Xiao et al.\ (2026)~\cite{ref_xiao2026} & IEEE IoT J. & Asymmetric consistency for Raft KV stores & Highlights quorum-read cost; motivates quantifying our log-ordered \texttt{READ} latency. \\
+Yu et al.\ (2024)~\cite{ref_yu2024} & Elsevier Ad Hoc Net. & Adaptive Raft for lossy wireless topologies & Motivates evaluating packet loss and jitter beyond clean localhost runs. \\
+Kondru \& Rajiakodi (2024)~\cite{ref_kondru2024} & IEEE Access & RaftOptima election \& replication tuning & Alters candidate weighting; we preserve unweighted Raft voting across 3 \& 5 nodes. \\
+Peng \& Huang (2026)~\cite{ref_peng2026} & IEEE Trans.\ Rel. & Network-reliability-aware Raft & Pairwise reliability matrix overhead; we use $O(1)$ follower heartbeat-gap EWMA. \\
+Yang et al.\ (2025)~\cite{ref_yang2025} & IEEE IoT J. & Decoupled log replication (LRD-Raft) & Extra cache coordination; we enforce bounded single-in-flight RPCs per follower. \\
+Shang et al.\ (2025)~\cite{ref_shang2025} & Elsevier JNCA & Double-layer hierarchical Raft (DRaft) & Complex cross-layer failover; we focus on standard flat 3- and 5-node quorums. \\
+Golightly et al.\ (2026)~\cite{ref_golightly2026} & MDPI Electronics & Hybrid cryptography for Raft RPC security & Highlights trusted-network boundary; security deferred to future work. \\
+Chen \& Shi (2026)~\cite{ref_chen2026} & MDPI Future Int. & Raft for decentralized redundant arbitration & Emphasizes measuring client-visible failover gaps, not only raw election counts. \\
+Deng et al.\ (2024)~\cite{ref_deng2024} & Springer J.\ Supercomp. & Partitioned BFT-Raft with threshold signatures & BFT/crypto overhead; our CFT testbed isolates timing and disk-\texttt{fsync} behavior. \\
+Li et al.\ (2026)~\cite{ref_li2026} & Springer Auton.\ Intell.\ Sys. & Scoped hierarchical Raft for satellite links & Reinforces bounded retry discipline during severe delay steps and partitions. \\
+Zhang et al.\ (2024)~\cite{ref_zhang2024} & Elsevier Comp.\ Net. & Reputation-based Raft-PoA in UAV nets & Reputation demotion vs.\ our lightweight stateless-reset candidate backoff ($f \le 3$). \\
+Yu et al.\ (2024)~\cite{ref_yu_acrs2024} & IEEE TCE & Erasure-coded Raft storage (ACRS-Raft) & Targets large blobs; we optimize auditability via CRC32 WAL + torn-tail recovery. \\
+Uluk\"ok et al.\ (2025)~\cite{ref_ulukok2025} & IEEE Access & Hybrid Raft-PoW split-vote breaking & PoW CPU waste in CFT clusters; we test randomized exponential backoff instead. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Identified Research Gap:}
+Across the 2024--2026 journal literature, researchers address either adaptive failure detection from network measurements, structural hierarchy/security extensions, or specialized contention-breaking mechanisms. Few accessible, self-contained implementations isolate and compare \emph{both} continuous heartbeat-gap adaptive failure detection and an independently controlled capped exponential candidate-retry timer inside a single, verified, crash-durable Raft key-value engine under identical fault schedules. Our project fills this practical evaluation gap through a transparent four-policy factorial study (A, B, C, D plus canonical $R_0=D_0$) backed by automated correctness gates and reproducible fault traces.
+
+% ==================== CHAPTER 3 ====================
+\chapter{Software and Hardware Requirement Specification}
+
+\section{Software Requirements}
+To guarantee zero external dependency drift and effortless reproduction on any evaluator workstation, the core distributed storage engine and live dashboard are written entirely in standard Java~25, while automated fault orchestration, linearizability checking, and figure generation use Python~3 with \texttt{matplotlib}. Table~\ref{tab:sw_req} lists the exact software environment used to build and evaluate the system.
+
+\begin{table}[H]
+\centering
+\caption{Software Requirements and Runtime Environment}
+\label{tab:sw_req}
+\small
+\begin{tabular}{@{}p{3.6cm}p{4.2cm}p{5.0cm}@{}}
+\toprule
+\textbf{Component} & \textbf{Requirement / Version} & \textbf{Purpose in Project} \\
+\midrule
+Operating System & Windows 10/11 (64-bit) & Multi-process cluster host; PowerShell automation and clean process teardown (\texttt{taskkill}). \\
+Java Development Kit & OpenJDK / Oracle JDK 25 (compatible with JDK 17+) & Compiles and runs all Raft nodes, HTTP server (\texttt{com.sun.net.httpserver}), NIO WAL, and Swing UI. \\
+External Java Libraries & None (Zero external JARs) & Eliminates build/classpath friction; pure JDK standard library implementation. \\
+Python Runtime & Python 3.10+ (tested on 3.13) & Runs \texttt{cluster\_runner.py}, \texttt{correctness\_suite.py}, and \texttt{benchmark\_suite.py}. \\
+Python Packages & \texttt{matplotlib} ($\ge 3.8$), \texttt{python-pptx} & Generates 300-DPI benchmark plots, architecture diagrams, and Review~3 slide deck. \\
+Build \& Launch Shell & PowerShell 5.1 / 7+ & Executes \texttt{build.ps1} and \texttt{run-observatory.ps1} one-command workflows. \\
+Report Typesetting & \LaTeX{} (\texttt{pdflatex} / Overleaf) & Compiles official BMSCE \texttt{main.tex} report with vector equations and embedded PNGs. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Hardware Requirements}
+Because five concurrent Java processes perform frequent disk \texttt{fsync} calls and loopback HTTP RPC exchanges during stress benchmarks, modest multi-core CPU and solid-state storage ensure repeatable timing measurements without host-level starvation. Table~\ref{tab:hw_req} summarizes the minimum and recommended hardware specifications.
+
+\begin{table}[H]
+\centering
+\caption{Hardware Requirements for 3-Node and 5-Node Cluster Execution}
+\label{tab:hw_req}
+\small
+\begin{tabular}{@{}p{3.6cm}p{4.4cm}p{4.8cm}@{}}
+\toprule
+\textbf{Resource} & \textbf{Minimum Specification} & \textbf{Recommended / Evaluation Host} \\
+\midrule
+Processor (CPU) & Quad-core x86-64 ($\ge 2.0\text{ GHz}$) & 8+ logical cores (prevents OS thread contention across 5 JVMs + Python driver). \\
+System Memory (RAM) & 8~GB & 16~GB (each JVM replica + Swing Observatory runs comfortably in $<$128~MB heap). \\
+Storage Drive & 2~GB free disk space & NVMe / SATA SSD (consistent \texttt{FileChannel.force(true)} sync latency for WAL tests). \\
+Network Interface & Localhost loopback (\texttt{127.0.0.1}) & Localhost ports \texttt{19201--19205} free (no external LAN required; faults injected in software). \\
+Display & $1280 \times 720$ resolution & $1920 \times 1080$ (optimal layout for \texttt{RaftObservatory} live demo panel). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==================== CHAPTER 4 ====================
+\chapter{Design}
+
+\section{High Level Design}
+The Review~3 architecture comprises three loosely coupled tiers: (1)~external clients and drivers (the interactive \texttt{RaftObservatory} Swing application, HTTP clients, and the Python verification/benchmark harness), (2)~a replicated Raft cluster of three or five independent \texttt{RaftMain} Java processes bound to localhost ports \texttt{19201--19205}, and (3)~isolated per-node durable storage directories (\texttt{data/node1/} through \texttt{data/node5/}). Figure~\ref{fig:architecture} illustrates both the cluster topology and the internal module decomposition inside each replica.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_architecture.jpg}
+\caption{High-Level System Architecture and Internal Java 25 Node Decomposition}
+\label{fig:architecture}
+\end{figure}
+
+Every node runs the identical compiled codebase with its own \texttt{--id}, \texttt{--port}, \texttt{--peers}, \texttt{--data}, \texttt{--policy}, and \texttt{--seed} command-line arguments. Leadership emerges strictly through majority peer votes rather than external coordination. Clients may contact any node: if a follower receives a \texttt{PUT}, \texttt{DELETE}, or \texttt{GET} request, it returns HTTP~\texttt{307} with JSON fields \texttt{leaderId} and \texttt{leaderPort} so the client redirects immediately; if no leader is currently known, it returns HTTP~\texttt{503} so the client retries safely with the same \texttt{\{clientId, requestSeq\}} identity.
+
+\subsection*{Progression and Hardening from Review 2 to Review 3}
+Table~\ref{tab:r2_vs_r3} contrasts our Review~2 election prototype against the completed Review~3 architecture, explicitly highlighting the three hardening fixes carried forward from our Review~2 audit.
+
+\begin{table}[H]
+\centering
+\caption{Architectural Progression from Review 2 Prototype to Review 3 Complete System}
+\label{tab:r2_vs_r3}
+\scriptsize
+\begin{tabular}{@{}p{2.8cm}p{4.6cm}p{5.4cm}@{}}
+\toprule
+\textbf{Capability} & \textbf{Review 2 (\texttt{Review-2/Raft-DEMO})} & \textbf{Review 3 (\texttt{Review-3/})} \\
+\midrule
+Leader Election & 3-node empty-log voting (\texttt{lastLogIndex=0}) & 3- and 5-node lexicographic \texttt{(lastLogTerm, lastLogIndex)} freshness + leader \texttt{NOOP}. \\
+Log Replication & Not implemented (heartbeats only) & Full \texttt{AppendEntries}, conflict truncation, \texttt{nextIndex}/\texttt{matchIndex}, majority commit. \\
+Durability & \texttt{term}/\texttt{votedFor} in \texttt{.properties} & Atomic \texttt{meta.dat} + CRC32 length-prefixed \texttt{wal.log} with \texttt{fsync} + torn-tail recovery. \\
+Key-Value API & Not implemented & \texttt{PUT}/\texttt{DELETE}/log-ordered \texttt{GET}, HTTP~307 hints, \texttt{\{clientId, requestSeq\}} dedup. \\
+Timer Policies & Fixed 900--1799~ms only & 4 policies (A, B, C, D) + \texttt{A\_CANONICAL} selectable via \texttt{--policy}. \\
+Hardening Fixes & Unbounded queue; unsafe save ordering; premature data wipe & Single-owner loop; fail-safe persist-before-reply; single-in-flight RPC/peer; port check first. \\
+Fault \& Demo Tooling & 3-step smoke script + read-only viewer & Live \texttt{/admin/faults} (partition, jitter, loss, stall), correctness gate, 5 plots, interactive Observatory UI. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Detailed Design}
+
+\subsection{Single-Owner Concurrency Model and Module Contracts}
+To prevent lock-across-network deadlocks and race conditions between timers, incoming RPCs, and client threads, \texttt{RaftCore} executes all protocol state mutations inside a dedicated single-threaded event executor. HTTP handler threads inside \texttt{RaftHttpServer} decode requests and dispatch events into \texttt{RaftCore}; outbound network I/O runs on a bounded worker pool inside \texttt{RpcTransport} and posts tagged completion callbacks back to the owner loop.
+
+Two structural invariants enforce safety under concurrency:
+\begin{enumerate}
+  \item \textbf{Generation-Stamped Timers:} Every time \texttt{RaftCore} arms a follower failure timer or candidate retry timer, it increments a monotonic \texttt{timerGen} counter. When a scheduled callback fires, it is discarded immediately if its captured generation no longer matches the current \texttt{timerGen}.
+  \item \textbf{Bounded Single-in-Flight Replication:} For each follower peer, the leader tracks an active \texttt{inFlight} flag and unique \texttt{rpcID}. At most one \texttt{AppendEntries} RPC is in flight per follower at any instant, preventing thread exhaustion or out-of-order response corruption when a peer stalls or drops packets.
+\end{enumerate}
+
+\subsection{Role Transitions and Dual-Timer Policy FSM}
+Figure~\ref{fig:fsm} details the Raft node state machine alongside our four experimental timer policies. Every replica boots (or restarts from disk) as a \texttt{FOLLOWER} with volatile failure streak $f=0$ and cold-start detection base $D=D_0=500\text{ ms}$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_raft_fsm.jpg}
+\caption{Raft Role Transitions and Controlled Dual-Timer Policy Finite State Machine}
+\label{fig:fsm}
+\end{figure}
+
+Crucially, follower failure detection ($D$) and candidate retry timing ($R(f)$) are decoupled:
+\begin{itemize}
+  \item \textbf{Follower Failure Detection:} When a follower's deadline $\sim \text{Uniform}(D, 2D)$ expires without valid leader contact, it immediately transitions to \texttt{CANDIDATE}, increments \texttt{currentTerm}, votes for itself, calls \texttt{WalStorage.saveMetadata} (aborting the transition if disk persistence fails), broadcasts \texttt{RequestVote}, and arms its candidate round timer.
+  \item \textbf{Candidate Retry Backoff:} If a campaign round expires without achieving a majority ($\lfloor N/2 \rfloor + 1$ distinct votes in \texttt{campaignTerm}), Policies~C and~D increment $f \leftarrow \min(f+1, 3)$ and immediately start a new term with a wider randomized round duration $\sim \text{Uniform}(R(f), 2R(f))$. Importantly, stepping down on a higher-term \texttt{RequestVote} without hearing from an actual leader \emph{preserves} $f$; only valid leader \texttt{AppendEntries} contact or winning leadership resets $f=0$.
+\end{itemize}
+
+\subsection{End-to-End Write Replication, Commitment, and Read Flow}
+Figure~\ref{fig:write_seq} traces the complete lifecycle of a client operation from HTTP submission to committed state-machine reply.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_write_sequence.jpg}
+\caption{Sequence Diagram for Replicated Writes, WAL Durability, Deduplication, and Log-Ordered Reads}
+\label{fig:write_seq}
+\end{figure}
+
+When a client submits \texttt{PUT /kv/\{key\}?clientId=c1\&seq=7}, the leader first checks \texttt{KvStateMachine.lookupCached(c1, 7)}. If that request identity has already been applied with identical command parameters, the leader returns the cached result directly without appending a duplicate entry; if the client mistakenly reuses an identity with a different key, value, or operation, the store rejects the request with \texttt{CLIENT\_REQUEST\_CONFLICT}. Otherwise, the leader appends the entry to \texttt{wal.log} with CRC32 checksum and \texttt{FileChannel.force(true)}, replicates it via \texttt{AppendEntries}, advances \texttt{commitIndex} once a majority durably store a current-term entry, applies entries sequentially to \texttt{KvStateMachine}, caches the deterministic result, and completes the waiting HTTP future.
+
+To guarantee linearizable reads without assuming synchronized physical clocks or leader leases, \texttt{GET /kv/\{key\}} appends a lightweight log-ordered \texttt{READ} entry and captures the key's value at the exact log position when applied. This prevents a stale partitioned leader from serving outdated values, while exposing the exact quorum-read latency overhead in our benchmarks.
+
+\subsection{Persistent Storage and Binary WAL Format}
+Durable consensus state resides in two files inside each node's isolated data directory:
+\begin{itemize}
+  \item \textbf{\texttt{meta.dat}:} Stores \texttt{currentTerm} and \texttt{votedFor} with a CRC32 checksum. Updates write to a temporary sibling file, invoke \texttt{FileChannel.force(true)}, and atomically replace \texttt{meta.dat} via \texttt{Files.move} (\texttt{ATOMIC\_MOVE} with \texttt{REPLACE\_EXISTING} fallback).
+  \item \textbf{\texttt{wal.log}:} Stores a sequence of length-prefixed binary frames, each protected by a 32-bit CRC32 integrity check. Two record types are supported: \texttt{APPEND} (encoding \texttt{index}, \texttt{term}, \texttt{op}, \texttt{key}, \texttt{value}, \texttt{clientId}, \texttt{requestSeq}) and \texttt{TRUNCATE} (durably recording suffix removal from \texttt{fromIndex} onward during follower log conflict repair).
+\end{itemize}
+During startup replay (\texttt{WalStorage.replayLog}), a partial or torn record at the very end of \texttt{wal.log} (simulating a mid-write crash) is cleanly truncated back to the last valid record boundary, whereas any CRC mismatch inside the interior of the log raises a hard \texttt{IOException} rather than silently discarding committed history.
+
+% ==================== CHAPTER 5 ====================
+\chapter{Implementation}
+
+\section{Proposed Methodology}
+Our engineering methodology separates \emph{correctness-critical consensus mechanics} from \emph{experimental timing policies}. Every node executes the same compiled classes inside \texttt{Review-3/src/}, and all five policy configurations---\texttt{STANDARD} (A), \texttt{A\_CANONICAL}, \texttt{ADAPTIVE} (B), \texttt{BACKOFF} (C), and \texttt{COMBINED} (D)---share identical transport timeouts, heartbeat cadence ($H=50\text{ ms}$), WAL durability semantics, and state-machine logic.
+
+\begin{table}[H]
+\centering
+\caption{Java 25 Source Modules and Responsibilities in \texttt{Review-3/src/}}
+\label{tab:java_modules}
+\scriptsize
+\begin{tabular}{@{}p{3.4cm}p{9.4cm}@{}}
+\toprule
+\textbf{Java Class} & \textbf{Primary Responsibilities and Key Methods} \\
+\midrule
+\texttt{RaftMain.java} & CLI launcher parsing \texttt{--id}, \texttt{--port}, \texttt{--peers}, \texttt{--data}, \texttt{--policy}, \texttt{--seed}; wires storage, policy, transport, core, and HTTP server with clean shutdown hooks. \\
+\texttt{raft.RaftConfig} & Immutable cluster configuration, \texttt{Policy} enum (\texttt{STANDARD}, \texttt{A\_CANONICAL}, \texttt{ADAPTIVE}, \texttt{BACKOFF}, \texttt{COMBINED}), \texttt{PeerInfo} records, quorum calculation (\texttt{majority()}), and timing constants. \\
+\texttt{raft.LogEntry} & Immutable Java record \texttt{(index, term, op, key, value, clientId, requestSeq)} with sentinel index~0 and factory helpers (\texttt{noop}, \texttt{put}, \texttt{delete}, \texttt{read}). \\
+\texttt{raft.TimerPolicy} & Seeded per-node RNG implementing EWMA heartbeat-gap detector (\texttt{onScheduledHeartbeat}, \texttt{getCurrentDMs}, \texttt{getMuMs}, \texttt{getDevMs}) and bounded backoff (\texttt{onElectionFailure}, \texttt{onValidLeaderContact}). \\
+\texttt{raft.WalStorage} & Atomic \texttt{meta.dat} persistence (\texttt{saveMetadata}, \texttt{loadMetadata}), CRC32-framed \texttt{wal.log} (\texttt{appendEntry}, \texttt{appendEntries}, \texttt{truncateFrom}, \texttt{replayLog}), \texttt{fsync} telemetry, and stall hook. \\
+\texttt{raft.KvStateMachine} & Deterministic in-memory key-value map and \texttt{\{clientId, requestSeq\}} duplicate-suppression cache (\texttt{apply}, \texttt{lookupCached}, \texttt{snapshotMap}, \texttt{clear}). \\
+\texttt{raft.FaultController} & Thread-safe runtime fault injection (\texttt{update}, \texttt{shouldDropPeer}, \texttt{shouldDropPacket}, \texttt{computeDelayMs}, \texttt{getStorageStallMs}, \texttt{toJson}) controlled via \texttt{/admin/faults}. \\
+\texttt{raft.RpcTransport} & Bounded HTTP POST client for \texttt{/raft/vote} and \texttt{/raft/append}, applying peer partition drops, delay/jitter, and packet loss symmetrically. \\
+\texttt{raft.RaftCore} & Single-owner Raft state machine handling generation-stamped timers, elections, log matching, single-in-flight replication, majority commitment, ordered apply, and telemetry counters. \\
+\texttt{raft.RaftHttpServer} & Embedded JDK HTTP server exposing \texttt{/kv/\{key\}}, \texttt{/status}, \texttt{/kv-dump}, \texttt{/admin/faults}, \texttt{/raft/vote}, and \texttt{/raft/append} on \texttt{127.0.0.1}. \\
+\texttt{ui.RaftObservatory} & Dark-themed Java Swing live demonstration workbench supporting 3/5-node launch, topology visualization, interactive KV console, fault controls, automated demo, and real-time $D$/$f$ telemetry. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Algorithm Used for Implementation}
+The implementation faithfully realizes six core algorithms spanning consensus safety, adaptive failure detection, bounded candidate retry, client deduplication, and snapshot-free crash recovery.
+
+\subsection{Algorithm 1: Leader Election and Lexicographic Log Freshness}
+When a follower's deadline or a candidate's retry timer fires, the node increments \texttt{currentTerm}, votes for itself, durably syncs \texttt{meta.dat} via \texttt{WalStorage.saveMetadata}, and dispatches \texttt{RequestVote(term, candidateId, lastLogIndex, lastLogTerm)} to all peers. A voter adopts any higher term before checking eligibility and grants its vote only if \texttt{votedFor} is empty or already equals \texttt{candidateId} and the candidate's log is at least as up to date under lexicographic comparison:
+\[
+(\text{req.lastLogTerm},\; \text{req.lastLogIndex}) \;\ge\; (\text{local.lastLogTerm},\; \text{local.lastLogIndex}).
+\]
+Voters persist the granted vote before replying and reset their follower deadline without feeding the heartbeat estimator. Candidates count each peer at most once per \texttt{campaignTerm} and ignore late responses from superseded terms. Upon obtaining $\lfloor N/2 \rfloor + 1$ distinct votes, the new leader resets $f=0$, initializes \texttt{nextIndex[p] = lastLogIndex + 1} and \texttt{matchIndex[p] = 0}, appends and syncs a current-term \texttt{NOOP} entry, dispatches immediate \texttt{AppendEntries}, and starts scheduled heartbeats every $H = 50\text{ ms}$ carrying a monotonically increasing \texttt{heartbeatSeq}.
+
+\subsection{Algorithm 2 \& 3: Log Replication, Conflict Repair, and Majority Commit}
+\begin{lstlisting}[caption={Follower AppendEntries Processing and Leader Commit Advancement (Algorithms 2 \& 3)}]
+ON AppendEntries(req) at Follower:
+  if req.term > currentTerm: adoptHigherTerm(req.term) // persist meta.dat first
+  if req.term < currentTerm: reply {currentTerm, success=false}; return
+  role = FOLLOWER; leaderId = req.leaderId; cancelCandidateTimer(); f = 0
+  resetFollowerDeadline()
+  if req.heartbeatSeq > 0: timerPolicy.onScheduledHeartbeat(term, leaderId, seq, now)
+  if local log lacks (req.prevLogIndex, req.prevLogTerm):
+      reply {currentTerm, success=false}; return
+  for entry in req.entries:
+      if local entry at entry.index has term != entry.term:
+          assert entry.index > commitIndex
+          wal.truncateFrom(entry.index)   // durable TRUNCATE + fsync
+      if entry absent: append to local log
+  wal.appendEntries(newEntries)           // CRC32 + fsync before replying
+  matched = req.prevLogIndex + len(req.entries)
+  commitIndex = max(commitIndex, min(req.leaderCommit, matched))
+  applyCommittedEntriesInOrder()
+  reply {currentTerm, success=true, matchedIndex=matched, rpcID=req.rpcID}
+
+ON AppendEntriesSuccess(resp, peer) at Leader:
+  validate resp.rpcID matches active in-flight RPC for peer
+  matchIndex[peer] = max(matchIndex[peer], resp.matchedIndex)
+  nextIndex[peer]  = matchIndex[peer] + 1
+  find largest n > commitIndex with log[n].term == currentTerm
+       and count({self if durable} U {p : matchIndex[p] >= n}) >= majority
+  if found: commitIndex = n; applyCommittedEntriesInOrder(); notifyFollowers()
+\end{lstlisting}
+
+\subsection{Algorithm 4: Adaptive Follower Failure Detector and Bounded Candidate Backoff}
+All timing variants keep the leader's scheduled heartbeat interval fixed at $H = 50\text{ ms}$ so experimental differences stem purely from follower detection and candidate retry policies.
+
+\paragraph{Adaptive EWMA Failure Detector (Policies B and D):}
+Followers track local monotonic receive timestamps (\texttt{System.nanoTime()}) exclusively for accepted scheduled heartbeats (\texttt{heartbeatSeq > 0}) arriving from the same leader and term with strictly increasing sequence numbers. Bursty client replication RPCs still refresh the follower deadline, but never enter the estimator. During the 10-gap warm-up period, the follower retains the cold-start base $D_0 = 500\text{ ms}$. On the first eligible inter-arrival gap $g$ (in milliseconds), the estimator initializes $\mu = g$ and $\text{dev} = g / 2$. For each subsequent eligible gap $g$, using $\alpha = 0.125$ and $\beta = 0.25$:
+\begin{align}
+\text{oldMu} &= \mu, \qquad \mu = (1 - \alpha)\,\mu + \alpha\,g, \\
+\text{dev} &= (1 - \beta)\,\text{dev} + \beta\,|g - \text{oldMu}|, \\
+\text{raw} &= \operatorname{clamp}\!\left(\mu + 4\cdot\text{dev} + 2H,\; D_{\min}=150,\; D_{\max}=2000\right), \\
+D &= \max\!\left(\text{raw},\; 0.9 \cdot D_{\text{prev}}\right), \qquad \text{followerInterval} \sim \operatorname{Uniform}(D,\; 2D).
+\end{align}
+The 10\% per-sample decrease limit ($0.9 \cdot D_{\text{prev}}$) prevents abrupt timeout collapse after a jitter burst subsides, while \texttt{onTermOrRoleReset()} clears sampling history on leader change, term change, candidacy, or restart so election downtime never contaminates the estimator.
+
+\paragraph{Bounded Randomized Candidate Backoff (Policies C and D):}
+With base retry interval $R_0 = 300\text{ ms}$, upper base cap $R_{\max} = 2400\text{ ms}$, and consecutive local failed-round counter $f \in \{0, 1, 2, 3\}$:
+\begin{align}
+\text{retryBase}(f) &= \min\!\left(R_{\max},\; R_0 \cdot 2^{\min(f,\, 3)}\right), \\
+\text{retryInterval}(f) &\sim \operatorname{Uniform}\!\left(\text{retryBase}(f),\; 2\cdot\text{retryBase}(f)\right).
+\end{align}
+Thus successive failed rounds draw from $[300,600]$, $[600,1200]$, $[1200,2400]$, and $[2400,4800]\text{ ms}$. On round expiry without a majority, the candidate increments $f$ and immediately launches the next term with the widened window rather than inserting an idle sleep before starting the campaign. Table~\ref{tab:policy_matrix} summarizes the five policy modes tested.
+
+\begin{table}[H]
+\centering
+\caption{Controlled Timing Policy Variants Evaluated in \texttt{TimerPolicy.java}}
+\label{tab:policy_matrix}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Policy Flag} & \textbf{Code} & \textbf{Follower Detection Base} & \textbf{Candidate Retry Base} \\
+\midrule
+\texttt{STANDARD} & A & Fixed $D_0 = 500\text{ ms}$ & Fixed $R_0 = 300\text{ ms}$ \\
+\texttt{A\_CANONICAL} & A$^*$ & Fixed $D_0 = 500\text{ ms}$ & Fixed $R_0 = D_0 = 500\text{ ms}$ \\
+\texttt{ADAPTIVE} & B & EWMA $D \in [150, 2000]\text{ ms}$ & Fixed $R_0 = 300\text{ ms}$ \\
+\texttt{BACKOFF} & C & Fixed $D_0 = 500\text{ ms}$ & $\min(2400,\; 300 \cdot 2^{\min(f,3)})\text{ ms}$ \\
+\texttt{COMBINED} & D & EWMA $D \in [150, 2000]\text{ ms}$ & $\min(2400,\; 300 \cdot 2^{\min(f,3)})\text{ ms}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Algorithm 5 \& 6: Deduplicated Apply and Snapshot-Free Crash Recovery}
+On applying each committed log entry at \texttt{lastApplied + 1}, \texttt{KvStateMachine.apply} checks whether \texttt{(clientId, requestSeq)} already exists in the deterministic result cache. If present, it returns the previously computed \texttt{ApplyResult} without mutating the map twice; otherwise, it executes \texttt{PUT}, \texttt{DELETE}, or \texttt{READ}, records the result in the cache, and advances \texttt{lastApplied}. On restart without a snapshot (Algorithm~6), a node reloads \texttt{meta.dat}, replays the verified prefix of \texttt{wal.log} (truncating any torn tail record), resets \texttt{commitIndex = 0}, \texttt{lastApplied = 0}, clears the in-memory KV map and dedup cache, clears policy samples ($f=0$, $D=D_0$), and starts as \texttt{FOLLOWER}. It never applies on-disk entries until either a valid leader advertises \texttt{leaderCommit} or the node wins election and commits a current-term \texttt{NOOP}, preventing uncommitted log tails from leaking into live state.
+
+\section{Tools and Technologies Used}
+\begin{itemize}
+  \item \textbf{Core Engine (\texttt{Java 25}):} Built strictly on JDK standard libraries (\texttt{com.sun.net.httpserver.HttpServer}, \texttt{java.net.http.HttpClient}, \texttt{java.nio.channels.FileChannel}, \texttt{java.util.zip.CRC32}, \texttt{java.util.concurrent}). Compiled cleanly with \texttt{javac -encoding UTF-8} via \texttt{Review-3/build.ps1}.
+  \item \textbf{Interactive Demonstration UI (\texttt{Java Swing}):} \texttt{ui.RaftObservatory} (launched via \texttt{Review-3/run-observatory.ps1}) provides a dark-themed cluster canvas supporting 3- and 5-node topologies, policy switching, an interactive KV console with automatic HTTP~307 redirect following, per-node crash/restart controls, live partition/jitter/stall toggles, and a one-click Automated Review~3 Demo walkthrough.
+  \item \textbf{Verification \& Benchmarking Harness (\texttt{Python 3.13 + matplotlib}):} Four modular scripts inside \texttt{Review-3/scripts/}---\texttt{cluster\_runner.py}, \texttt{correctness\_suite.py}, \texttt{benchmark\_suite.py}, and \texttt{generate\_plots.py}---automate port pre-checks, per-run directory isolation, multi-seed fault schedules, linearizability validation, CSV/JSON evidence capture, and 300-DPI plot rendering.
+\end{itemize}
+
+\section{Testing}
+Before running any performance benchmark, the codebase must pass two strict verification tiers:
+\begin{enumerate}
+  \item \textbf{Deterministic Java Unit Tests (\texttt{Review-3/tests/}):}
+  \begin{itemize}
+    \item \texttt{PolicyUnitTest} (9 tests, zero real sleeps): verifies CLI/config parsing, RNG seed determinism, exact EWMA update equations, 10-gap warm-up, 10\% decrease cap, clamping to $[150, 2000]\text{ ms}$, sequence filtering, backoff escalation ($f: 0 \to 3$), preservation of $f$ across higher-term vote step-downs, reset on leader contact, and \texttt{FaultController} JSON updates.
+    \item \texttt{StorageUnitTest} (8 tests): verifies atomic \texttt{meta.dat} writes and CRC corruption rejection, binary WAL append/batch/replay, durable \texttt{TRUNCATE} records, torn final record truncation followed by clean append, hard \texttt{IOException} on mid-log CRC corruption, sync telemetry, and \texttt{KvStateMachine} CRUD + deduplication conflict detection + WAL replay reconstruction.
+    \item \texttt{RaftCoreUnitTest} (8 tests; 25/25 total Java unit tests passing with zero warnings under \texttt{-Xlint:all -Werror}): verifies lexicographic log-freshness voting, single-vote-per-term persistence, stale-term/RPC-ID rejection, bounded single-in-flight \texttt{AppendEntries}, conflict truncation and log repair, \texttt{\{clientId, requestSeq\}} deduplication with HTTP~409 conflict rejection, Algorithm~6 restart recovery, fail-safe persistence abort on I/O error, and a live 3-node HTTP integration check.
+  \end{itemize}
+  \item \textbf{Cluster Correctness Verification Gate (\texttt{scripts/correctness\_suite.py}):} Executes end-to-end multi-process assertions across all four primary policies (\texttt{STANDARD}, \texttt{ADAPTIVE}, \texttt{BACKOFF}, \texttt{COMBINED}): election safety (at most one leader per term), log matching across replicas, \texttt{lastApplied <= commitIndex}, acknowledged-write survival across leader crashes and old-leader rejoin, live network partition isolation (majority commits while minority fails) followed by post-heal convergence, full-cluster restart durability without wiping \texttt{data/}, client request deduplication and \texttt{DELETE} idempotency, and a bounded single-key linearizability check on concurrent client operations with retries.
+\end{enumerate}
+
+% ==================== CHAPTER 6 ====================
+\chapter{Result and Discussion}
+
+\section{Experimental Environment and Verification Gate}
+All verification and benchmark runs were executed on Windows~11 (64-bit, build~26300) using OpenJDK \texttt{Java 25.0.1 LTS} and \texttt{Python 3.13.2} with isolated per-run data directories, port-availability pre-checks, and verified zero-orphan JVM cleanup (\texttt{taskkill /PID /T /F}).
+
+\subsection{Correctness Verification Gate (24/24 Pass)}
+Before collecting performance metrics, \texttt{Review-3/scripts/correctness\_suite.py} executed six end-to-end multi-process assertions across all four primary timing policies (\texttt{STANDARD}, \texttt{ADAPTIVE}, \texttt{BACKOFF}, \texttt{COMBINED}), completing in 62.46~seconds with \textbf{24/24 checks passing} and \textbf{0 safety violations} across 613 collected node status snapshots spanning 16 terms (Table~\ref{tab:correctness_gate}).
+
+\begin{table}[H]
+\centering
+\caption{Multi-Process Cluster Correctness Gate Results (\texttt{correctness-report.json})}
+\label{tab:correctness_gate}
+\scriptsize
+\begin{tabular}{@{}p{2.0cm}ccccp{4.8cm}@{}}
+\toprule
+\textbf{Policy} & \textbf{Seed} & \textbf{Duration} & \textbf{Checks} & \textbf{Snapshots / Viol.} & \textbf{Verified Multi-Process Evidence} \\
+\midrule
+\texttt{STANDARD} & 4201 & 15.49~s & 6/6 PASS & 161 / 0 & Crash survival (12 keys), partition blocked/healed, dedup \texttt{seq=101} cached, restart (18 keys), 12/12 linearizable. \\
+\texttt{ADAPTIVE} & 4301 & 15.80~s & 6/6 PASS & 155 / 0 & Crash survival (12 keys), partition blocked/healed, dedup \texttt{seq=101} cached, restart (18 keys), 12/12 linearizable. \\
+\texttt{BACKOFF}  & 4401 & 15.28~s & 6/6 PASS & 144 / 0 & Crash survival (12 keys), partition blocked/healed, dedup \texttt{seq=101} cached, restart (18 keys), 12/12 linearizable. \\
+\texttt{COMBINED} & 4501 & 15.89~s & 6/6 PASS & 153 / 0 & Crash survival (12 keys), partition blocked/healed, dedup \texttt{seq=101} cached, restart (18 keys), 12/12 linearizable. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Live Demonstration Snapshot (\texttt{RaftObservatory})}
+Figure~\ref{fig:observatory} shows a live capture of \texttt{ui.RaftObservatory} running a 3-node cluster under the \texttt{COMBINED} policy immediately after completing all 6/6 automated Review~3 live demo steps (\texttt{PUT/GET}, leader kill, acknowledged-write survival, old-leader rejoin and log repair, live leader partition blocking minority writes while majority commits, and partition heal convergence) with real-time follower adaptive bases ($D=161\text{ ms}$ on Node~1, $D=239\text{ ms}$ on Node~3) and $f=0$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/observatory_live.jpg}
+\caption{Live Capture of \texttt{RaftObservatory} (Java Swing) Completing All 6 Automated Review~3 Demonstration Milestones Under Policy~D (\texttt{COMBINED})}
+\label{fig:observatory}
+\end{figure}
+
+\section{Controlled Benchmark Evaluation (115 Multi-Seed Trials)}
+Using \texttt{Review-3/scripts/benchmark\_suite.py}, we executed \textbf{115 controlled multi-seed trials} (total runtime 787.95~seconds) plus three high-resolution adaptive-$D$ time-series traces across all five policy flags (\texttt{STANDARD}, \texttt{A\_CANONICAL}, \texttt{ADAPTIVE}, \texttt{BACKOFF}, \texttt{COMBINED}) using matched random seeds and identical fault schedules. Every trial---including timed-out or degraded trials---is reported verbatim below without omission.
+
+\subsection{Scenario 1: Healthy Cluster Throughput and Log-Ordered Read Overhead}
+Table~\ref{tab:healthy_bench} and Figure~\ref{fig:healthy_plot} present steady-state performance on healthy 3-node ($n=3$ seeds) and 5-node ($n=2$ seeds) clusters. All five policies recorded \textbf{0.0 unexpected elections}. On 3-node clusters, throughput ranged from 68.72 to 92.23~ops/s (median 64.43--83.62~ops/s) with average WAL \texttt{fsync} times of 1.47--1.75~ms; on 5-node clusters, requiring 3-of-5 durable acknowledgements lowered throughput to 45.10--67.84~ops/s (WAL \texttt{fsync} 2.35--2.54~ms). Importantly, because \texttt{GET} commands are ordered through the Raft log (\texttt{READ} entries) to preserve linearizability without clock assumptions, \texttt{GET} p50 latency (8.02--11.86~ms on 3-node; 13.23--20.57~ms on 5-node) closely tracked \texttt{PUT} p50 latency (7.95--12.22~ms on 3-node; 13.04--19.70~ms on 5-node). This directly quantifies the unbatched quorum-read cost motivating future \texttt{ReadIndex} optimization.
+
+\begin{table}[H]
+\centering
+\caption{Scenario 1: Healthy 3-Node ($n=3$) and 5-Node ($n=2$) Steady-State Metrics (Mean $\pm$ SD)}
+\label{tab:healthy_bench}
+\scriptsize
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\textbf{Cluster} & \textbf{Policy} & \textbf{Throughput (ops/s)} & \textbf{PUT p50 / p95 (ms)} & \textbf{GET p50 / p95 (ms)} & \textbf{WAL Sync (ms)} & \textbf{Unexp.\ Elec.} \\
+\midrule
+3-Node & \texttt{STANDARD}    & 71.53 $\pm$ 20.71 & 11.69 / 31.87 & 11.86 / 32.90 & 1.73 & 0.0 \\
+3-Node & \texttt{A\_CANONICAL}& 92.23 $\pm$ 28.21 &  7.95 / 27.46 &  8.02 / 24.76 & 1.47 & 0.0 \\
+3-Node & \texttt{ADAPTIVE}    & 80.95 $\pm$ 29.54 & 10.24 / 30.38 & 10.39 / 31.37 & 1.58 & 0.0 \\
+3-Node & \texttt{BACKOFF}     & 74.50 $\pm$ 25.61 & 10.89 / 32.53 & 11.15 / 32.49 & 1.61 & 0.0 \\
+3-Node & \texttt{COMBINED}    & 68.72 $\pm$ 19.89 & 12.22 / 33.39 & 11.66 / 31.41 & 1.75 & 0.0 \\
+\midrule
+5-Node & \texttt{STANDARD}    & 67.84 $\pm$ 35.46 & 13.04 / 34.35 & 13.23 / 37.67 & 2.54 & 0.0 \\
+5-Node & \texttt{A\_CANONICAL}& 47.62 $\pm$  0.53 & 18.45 / 34.34 & 19.09 / 40.17 & 2.36 & 0.0 \\
+5-Node & \texttt{ADAPTIVE}    & 49.52 $\pm$  3.83 & 18.04 / 36.52 & 17.37 / 37.55 & 2.35 & 0.0 \\
+5-Node & \texttt{BACKOFF}     & 47.43 $\pm$  0.24 & 18.91 / 37.77 & 17.05 / 41.09 & 2.45 & 0.0 \\
+5-Node & \texttt{COMBINED}    & 45.10 $\pm$  4.75 & 19.70 / 40.36 & 20.57 / 41.45 & 2.40 & 0.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig4_healthy_latency_throughput.jpg}
+\caption{Healthy 3-Node and 5-Node Throughput and PUT vs.\ Log-Ordered GET Latency Across Policies}
+\label{fig:healthy_plot}
+\end{figure}
+
+\subsection{Scenario 2: Leader Crash Recovery (3-Node and 5-Node)}
+After warm-up, the controller forcibly terminates the active leader process and measures \emph{client-visible recovery time} (from process kill to the first post-fault committed \texttt{PUT}) and longest write gap on a single controller monotonic clock. Table~\ref{tab:crash_bench} and Figure~\ref{fig:crash_plot} show a decisive improvement from adaptive detection.
+
+\begin{table}[H]
+\centering
+\caption{Scenario 2: Client-Visible Leader Crash Recovery on 3-Node ($n=5$) and 5-Node ($n=3$) Clusters}
+\label{tab:crash_bench}
+\scriptsize
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\textbf{Cluster} & \textbf{Policy} & \textbf{Recovery Mean $\pm$ SD (ms)} & \textbf{Recovery Median (ms)} & \textbf{Longest Write Gap (ms)} & \textbf{Pre-Crash $D$ (ms)} \\
+\midrule
+3-Node & \texttt{STANDARD}    & 720.25 $\pm$  73.36 & 696.67 & 750.54 $\pm$  73.35 & 500.0 \\
+3-Node & \texttt{A\_CANONICAL}& 914.73 $\pm$ 434.58 & 739.38 & 945.20 $\pm$ 434.54 & 500.0 \\
+3-Node & \texttt{ADAPTIVE}    & 421.97 $\pm$ 197.29 & 374.37 & 452.37 $\pm$ 197.24 & 167.64 $\pm$ 11.74 \\
+3-Node & \texttt{BACKOFF}     & 883.53 $\pm$ 212.54 & 873.30 & 913.94 $\pm$ 212.45 & 500.0 \\
+3-Node & \texttt{COMBINED}    & \textbf{399.94 $\pm$ 65.10} & \textbf{364.59} & \textbf{430.44 $\pm$ 65.14} & 162.33 $\pm$ 9.34 \\
+\midrule
+5-Node & \texttt{STANDARD}    & 721.72 $\pm$  69.42 & 737.19 & 752.17 $\pm$  69.54 & 500.0 \\
+5-Node & \texttt{A\_CANONICAL}& 670.06 $\pm$  55.14 & 668.75 & 700.39 $\pm$  55.08 & 500.0 \\
+5-Node & \texttt{ADAPTIVE}    & \textbf{302.69 $\pm$ 33.28} & \textbf{284.35} & \textbf{333.09 $\pm$ 33.06} & 163.63 $\pm$ 13.88 \\
+5-Node & \texttt{BACKOFF}     & 625.24 $\pm$  39.06 & 614.94 & 655.44 $\pm$  38.99 & 500.0 \\
+5-Node & \texttt{COMBINED}    & 321.07 $\pm$  96.29 & 289.03 & 351.39 $\pm$  96.37 & 159.95 $\pm$ 9.76 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+During the healthy warm-up phase, Policies~B (\texttt{ADAPTIVE}) and~D (\texttt{COMBINED}) smoothly decayed their follower base $D$ from $D_0=500\text{ ms}$ down to 160--168~ms. Consequently, \texttt{COMBINED} reduced mean 3-node recovery time by \textbf{44.5\%} relative to \texttt{STANDARD} (720.25~ms $\to$ 399.94~ms) and by \textbf{56.3\%} relative to \texttt{A\_CANONICAL} (914.73~ms $\to$ 399.94~ms), while also exhibiting substantially tighter dispersion ($\text{SD}=65.10\text{ ms}$) than \texttt{ADAPTIVE} alone ($\text{SD}=197.29\text{ ms}$). On 5-node clusters, \texttt{ADAPTIVE} (302.69~ms) and \texttt{COMBINED} (321.07~ms) cut mean recovery by \textbf{58.1\%} and \textbf{55.5\%} respectively versus \texttt{STANDARD} (721.72~ms). Because \texttt{BACKOFF} retains the fixed follower base $D_0=500\text{ ms}$, its crash recovery (883.53~ms on 3-node; 625.24~ms on 5-node) remains in the same band as fixed baselines.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig1_leader_crash_recovery.jpg}
+\caption{Client-Visible Leader Crash Recovery Time Across All Five Policies on 3-Node and 5-Node Clusters}
+\label{fig:crash_plot}
+\end{figure}
+
+\subsection{Scenario 3: Network Delay Step, Jitter, Loss, and Adaptive $D$ Tracking}
+In Scenario~3 ($n=4$ seeds, 3-node), \texttt{FaultController} injects 70~ms base delay, $\pm$60~ms jitter, and 12\% packet loss across Raft RPCs. All five policies achieved \textbf{0.0 false suspicions}, \textbf{0.0 failed election rounds}, and \textbf{100.0\% write success}, with comparable client latencies (\texttt{PUT} p50 149.12--156.34~ms, p95 192.51--212.17~ms; Figure~\ref{fig:jitter_plot}). Crucially, rather than staying dangerously tight at their 160~ms localhost floor, \texttt{ADAPTIVE} and \texttt{COMBINED} automatically expanded $D$ up to \texttt{peakDMs} = 1975.25~ms and 2000.0~ms (clamped at $D_{\max}$) to absorb the jitter and dropped heartbeats cleanly without triggering spurious elections.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig2_network_jitter_churn.jpg}
+\caption{Network Delay/Jitter/Loss Resilience (70$\pm$60~ms, 12\% Loss) and Adaptive $D$ Expansion Across Policies}
+\label{fig:jitter_plot}
+\end{figure}
+
+Figure~\ref{fig:d_trace} further illustrates the real-time EWMA tracking trace during a controlled delay-step experiment: both \texttt{ADAPTIVE} and \texttt{COMBINED} held $D = D_0 = 500\text{ ms}$ during the 10-gap warm-up, decayed smoothly under the 10\%-per-sample decrease cap to $\approx 155\text{ ms}$, jumped promptly to $\approx 490\text{--}520\text{ ms}$ (settling near $\approx 330\text{ ms}$) upon injecting an 80$\pm$50~ms delay step, and decayed gracefully back to $\approx 165\text{ ms}$ after healing.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig5_adaptive_D_trace.jpg}
+\caption{High-Resolution Time-Series Trace of Adaptive Failure-Detection Base $D$ Under Warm-Up, Delay Step, and Recovery}
+\label{fig:d_trace}
+\end{figure}
+
+\subsection{Scenarios 4 \& 5: Live Partition/Heal and Combined Storage-Stall Stress}
+Table~\ref{tab:part_stress_bench} and Figure~\ref{fig:part_stress_plot} summarize the two hardest adversarial scenarios ($n=3$ seeds each, 3-node): a 4-second symmetric leader partition followed by heal (Scenario~4), and a sudden 100~ms WAL \texttt{fsync} stall layered atop 40$\pm$45~ms network jitter and 8\% packet loss (Scenario~5).
+
+\begin{table}[H]
+\centering
+\caption{Scenarios 4 \& 5: Live Partition/Heal and Combined Storage-Stall Stress ($n=3$ Seeds, 3-Node; All Trials Reported)}
+\label{tab:part_stress_bench}
+\scriptsize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{\textbf{Scenario 4: Partition \& Heal (4~s Iso.)}} & \multicolumn{3}{c}{\textbf{Scenario 5: 100~ms WAL Stall + Jitter/Loss}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+\textbf{Policy} & \textbf{Maj.\ Recov.\ (ms)} & \textbf{Heal Conv.\ (ms)} & \textbf{Min.\ Blk.} & \textbf{Elec.\ / Fail Rds} & \textbf{Write OK (\%)} & \textbf{PUT p50 / p95 (ms)} \\
+\midrule
+\texttt{STANDARD}    & 886.77 $\pm$ 169.95 & 188.49 $\pm$ 20.43 & 3/3 & 0.0 / 0.0 & 100.0 & 292.34 / 324.03 \\
+\texttt{A\_CANONICAL}& 749.53 $\pm$ 198.05 & 149.00 $\pm$ 78.21 & 3/3 & 0.0 / 0.0 & 100.0 & 293.85 / 318.41 \\
+\texttt{ADAPTIVE}    & \textbf{418.96 $\pm$ 233.33} & 196.68 $\pm$ 83.67 & 3/3 & 3.33 / 2.67$^{\dagger}$ & 66.67$^{\dagger}$ & 300.91 / 324.57$^{\ddagger}$ \\
+\texttt{BACKOFF}     & 692.48 $\pm$ 153.79 & 225.07 $\pm$ 46.20 & 3/3 & 0.0 / 0.0 & 100.0 & 305.73 / 337.12 \\
+\texttt{COMBINED}    & 622.35 $\pm$ 259.23 & 194.58 $\pm$ 72.24 & 3/3 & 0.33 / \textbf{0.0} & \textbf{100.0} & 302.62 / 424.03 \\
+\bottomrule
+\multicolumn{7}{@{}p{12.6cm}@{}}{\tiny $^{\dagger}$Includes 1/3 timed-out trial on seed~5101 (10 elections, 8 failed rounds, 0\% writes during 4.5~s window). $^{\ddagger}$Latency mean over the $n=2$ non-timed-out trials.}
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig3_partition_and_stress.jpg}
+\caption{Live Partition/Heal Recovery and Combined Storage-Stall + Jitter Stress Comparison Across Policies}
+\label{fig:part_stress_plot}
+\end{figure}
+
+\section{Honest Trade-Off Analysis and Discussion}
+Examining all five scenarios together highlights why controlled factorial evaluation (A, A$^*$, B, C, D) is far more informative than testing a single heuristic in isolation:
+\begin{enumerate}
+  \item \textbf{Adaptive Detection Delivers Large Crash-Failover Gains:} Once warm-up lowers $D$ from 500~ms to $\approx 160\text{ ms}$, both \texttt{ADAPTIVE} and \texttt{COMBINED} roughly halve client-visible crash recovery time on 3-node and 5-node clusters (44.5\%--58.1\% reduction vs.\ \texttt{STANDARD}) and accelerate majority partition recovery (418.96~ms and 622.35~ms vs.\ 886.77~ms).
+  \item \textbf{Adaptive Alone Is Vulnerable to Sudden Storage Stalls Without Backoff:} In Scenario~5, injecting a sudden 100~ms WAL \texttt{fsync} stall on top of 40$\pm$45~ms jitter and 8\% loss caught pure \texttt{ADAPTIVE} with a tight pre-fault $D \approx 165\text{ ms}$. On seed~5101, followers triggered rapid elections while slow disk syncs prevented timely quorum completion, producing an election storm of 10 elections and 8 failed rounds that caused 1 of 3 trials to time out with 0\% writes during the 4.5~s observation window.
+  \item \textbf{Bounded Backoff Stabilizes Adaptive Detection (\texttt{COMBINED}):} Pairing the identical adaptive detector with capped exponential candidate backoff eliminated failed rounds completely in Scenario~5 (\textbf{0.0 failed rounds}, \textbf{100.0\% write success} across all 3 seeds). This stability came with an honest, modest trade-off: one seed experienced a single clean leader transition during the stall, raising mean \texttt{PUT} p95 to 424.03~ms (median 337.22~ms) compared to 318--337~ms for fixed baselines whose static $D_0=500\text{ ms}$ never suspected the stalled leader.
+  \item \textbf{Partition Churn Trade-Off:} During Scenario~4's 4-second isolation window, faster failure detection caused slightly more election attempts (1.67 for \texttt{ADAPTIVE}, 2.33 for \texttt{COMBINED}) than fixed policies (1.0), though every policy blocked 100\% of minority writes and converged cleanly within 149--225~ms after healing.
+\end{enumerate}
+These measured results confirm our original research framing: \texttt{COMBINED} is not a magic universal win over fixed timeouts on every metric, but it achieves the best practical balance between rapid crash failover and resilience against election storms under severe combined faults.
+
+% ==================== CHAPTER 7 ====================
+\chapter{Conclusion and Future Work}
+
+\section{Conclusion}
+This project delivered a complete, self-contained fault-tolerant distributed key-value store built from scratch in pure Java~25 using the Raft consensus protocol, together with a controlled empirical study of adaptive failure detection and bounded candidate retry backoff. Moving well beyond our Review~2 election-only prototype, the Review~3 implementation resolves every previously documented concurrency and persistence hazard---enforcing single-owner protocol serialization, fail-safe disk persistence before replies or role transitions, bounded single-in-flight replication per follower, and clean port/storage isolation---while adding full log replication, CRC32-verified WAL durability, crash recovery, deduplicated client key-value operations, runtime fault injection, and an interactive \texttt{RaftObservatory} demonstration workbench.
+
+Our 115-trial multi-seed evaluation established clear, reproducible empirical findings: \texttt{COMBINED} cut mean client-visible leader-crash recovery by 44.5\% on 3-node clusters (720.25~ms $\to$ 399.94~ms; $-$56.3\% versus \texttt{A\_CANONICAL}) and by 55.5\% on 5-node clusters (721.72~ms $\to$ 321.07~ms), maintained 0 false suspicions under 70$\pm$60~ms delay with 12\% packet loss by expanding $D$ up to 2000~ms, and prevented the 10-election storm suffered by pure \texttt{ADAPTIVE} under sudden 100~ms WAL \texttt{fsync} stalls (holding 0 failed rounds and 100\% write availability across all seeds). We also quantified the exact quorum latency cost of log-ordered \texttt{GET} reads (8.0--11.9~ms p50 on 3-node; 13.2--20.6~ms p50 on 5-node, matching \texttt{PUT} latency) and documented every mixed trade-off honestly.
+
+Across all tested timing policies, consensus safety invariants and linearizability checks passed completely, demonstrating that separating failure detection and election-retry timing from Raft's voting, log-matching, and commitment rules enables safe experimentation without weakening data durability.
+
+\section{Limitations and Future Work}
+An honest systems evaluation must state its operational boundaries clearly:
+\begin{enumerate}
+  \item \textbf{No Log Compaction or Snapshotting:} Each replica retains its full append-only \texttt{wal.log} and in-memory deduplication cache. Long-running workloads would eventually experience unbounded disk growth and slower restart replay. Future work will implement atomic \texttt{InstallSnapshot} RPCs capturing the KV map, deduplication table, and \texttt{(lastIncludedIndex, lastIncludedTerm)} together.
+  \item \textbf{Log-Ordered Read Latency:} Routing \texttt{GET} requests through the Raft log guarantees straightforward linearizability without clock assumptions, but incurs a disk \texttt{fsync} and majority round-trip on every read. Implementing a quorum-confirmed \texttt{ReadIndex} optimization (or bounded leader leases with monotonic clock-drift bounds) would substantially raise read-heavy throughput.
+  \item \textbf{Unbatched Synchronous Replication:} Each write currently syncs and replicates individually with single-in-flight per-peer RPCs. Group-commit WAL batching and bounded pipelining (applied identically across all policies) would reduce disk-sync overhead under high concurrency.
+  \item \textbf{Single-Host Synthetic Faults and Trusted Peers:} All experiments run on localhost loopback with software-injected faults and unauthenticated HTTP peers. Deploying nodes across multi-host WAN/Docker networks, adding Pre-Vote to prevent disruptive partitioned candidates from inflating terms, implementing dynamic joint-consensus membership changes, and adding mutual TLS authentication (as highlighted by Golightly et al.~\cite{ref_golightly2026}) are natural next steps.
+\end{enumerate}
+
+% ==================== REFERENCES ====================
+\clearpage
+\renewcommand{\bibname}{References}
+\addcontentsline{toc}{chapter}{References}
+
+\begin{thebibliography}{99}
+
+% --- 2024-2026 Peer-Reviewed Journal Survey Papers (IEEE, Elsevier, Springer, MDPI) ---
+\bibitem{ref_shiozaki2026}
+K.~Shiozaki and J.~Nakamura, ``Dynamic Tuning of Election Parameters for Timely Leader Failover in State Machine Replication,'' \textit{IEEE Access}, vol.~14, pp.~128472--128487, 2026. DOI: \texttt{10.1109/ACCESS.2026.3724865}.
+
+\bibitem{ref_jung2026}
+J.~W.~Jung and H.~P.~In, ``BORA: A Bounded Order-Risk Advisor for Provably Safe Learning-Augmented Leader Election in Raft Consensus,'' \textit{IEEE Transactions on Network Science and Engineering}, vol.~13, pp.~12442--12457, 2026. DOI: \texttt{10.1109/TNSE.2026.3750870}.
+
+\bibitem{ref_xiao2026}
+X.~Xiao, J.~Yang, Q.~Wei, Z.~Shen, et al., ``An Asymmetric Consistency Protocol for Raft-Based Distributed Key-Value Stores,'' \textit{IEEE Internet of Things Journal}, vol.~13, no.~17, pp.~40562--40576, 2026. DOI: \texttt{10.1109/JIOT.2026.3710791}.
+
+\bibitem{ref_yu2024}
+D.~Yu, H.~Wu, Y.~Sun, L.~Zhang, and M.~Imran, ``Adaptive protocol of raft in wireless network,'' \textit{Ad Hoc Networks} (Elsevier), vol.~154, article~103377, 2024. DOI: \texttt{10.1016/j.adhoc.2023.103377}.
+
+\bibitem{ref_kondru2024}
+K.~K.~Kondru and S.~Rajiakodi, ``RaftOptima: An Optimised Raft With Enhanced Fault Tolerance, and Increased Scalability With Low Latency,'' \textit{IEEE Access}, vol.~12, pp.~105974--105989, 2024. DOI: \texttt{10.1109/ACCESS.2024.3435978}.
+
+\bibitem{ref_peng2026}
+Y.~Peng and J.~Huang, ``Enhancing RAFT Consensus With Network Reliability in Permissioned Blockchains,'' \textit{IEEE Transactions on Reliability}, vol.~75, pp.~24--38, 2026. DOI: \texttt{10.1109/TR.2025.3627300}.
+
+\bibitem{ref_yang2025}
+H.~Yang, Y.~Feng, and W.~Zhang, ``LRD-Raft: Log Replication Decouple for Efficient and Secure Consensus in Consortium-Blockchain-Based IoT,'' \textit{IEEE Internet of Things Journal}, vol.~12, no.~7, pp.~8807--8820, 2025. DOI: \texttt{10.1109/JIOT.2024.3506601}.
+
+\bibitem{ref_shang2025}
+J.~Shang, T.~Lu, Y.~Cai, and Y.~Li, ``DRaft: A double-layer structure for Raft consensus mechanism,'' \textit{Journal of Network and Computer Applications} (Elsevier), vol.~236, article~104111, 2025. DOI: \texttt{10.1016/j.jnca.2025.104111}.
+
+\bibitem{ref_golightly2026}
+L.~Golightly, P.~Modesti, and J.~Li, ``Secure Consensus in Distributed Systems: Raft Protocol with Hybrid Cryptography,'' \textit{Electronics} (MDPI), vol.~15, no.~20, article~4747, 2026. DOI: \texttt{10.3390/electronics15204747}.
+
+\bibitem{ref_chen2026}
+K.~Chen and L.~Shi, ``Decentralized Dynamic Heterogeneous Redundancy Architecture Based on Raft Consensus Algorithm,'' \textit{Future Internet} (MDPI), vol.~18, no.~1, article~20, 2026. DOI: \texttt{10.3390/fi18010020}.
+
+\bibitem{ref_deng2024}
+X.~Deng, Z.~Yu, W.~Xiong, K.~Li, and H.~Liu, ``A novel Raft consensus algorithm combining comprehensive evaluation partitioning and Byzantine fault tolerance,'' \textit{The Journal of Supercomputing} (Springer), vol.~80, no.~18, pp.~26363--26393, 2024. DOI: \texttt{10.1007/s11227-024-06438-6}.
+
+\bibitem{ref_li2026}
+J.~Li, R.~Huang, N.~Shi, H.~Weng, et al., ``Satellite network-optimized Dynamic Scoped Hierarchical Raft for blockchain consensus,'' \textit{Autonomous Intelligent Systems} (Springer), vol.~6, no.~1, article~4, 2026. DOI: \texttt{10.1007/s43684-026-00126-3}.
+
+\bibitem{ref_zhang2024}
+Y.~Zhang, W.~Wang, and F.~Shi, ``Reputation-based Raft-Poa layered consensus protocol converging UAV network,'' \textit{Computer Networks} (Elsevier), vol.~240, article~110170, 2024. DOI: \texttt{10.1016/j.comnet.2024.110170}.
+
+\bibitem{ref_yu_acrs2024}
+X.~Yu, R.~Liu, L.~Nkenyereye, Z.~Wang, et al., ``ACRS-Raft: A Raft Consensus Protocol for Adaptive Data Maintenance in the Metaverse Based on Cauchy Reed--Solomon Codes,'' \textit{IEEE Transactions on Consumer Electronics}, vol.~70, no.~1, pp.~3792--3801, 2024. DOI: \texttt{10.1109/TCE.2024.3373435}.
+
+\bibitem{ref_ulukok2025}
+M.~K.~Uluk\"ok, I.~Sariyildiz, and V.~Evrim, ``Hybrid Raft-PoW Blockchain Consensus Algorithm,'' \textit{IEEE Access}, vol.~13, pp.~72067--72076, 2025. DOI: \texttt{10.1109/ACCESS.2025.3562725}.
+
+% --- Foundational Protocol, Engineering Background & Standards (Outside 2024-2026 Survey Count) ---
+\bibitem{bg_raft2014}
+D.~Ongaro and J.~Ousterhout, ``In Search of an Understandable Consensus Algorithm (Extended Version),'' \textit{USENIX Annual Technical Conference (Foundational Protocol Background)}, 2014. Available: \texttt{https://raft.github.io/raft.pdf}.
+
+\bibitem{bg_refloated2015}
+H.~Howard, M.~Schwarzkopf, A.~Madhavapeddy, and J.~Crowcroft, ``Raft Refloated: Do We Have Consensus?,'' \textit{ACM SIGOPS Operating Systems Review (Background on Separate Timers \& Backoff)}, vol.~49, no.~1, pp.~12--21, 2015.
+
+\bibitem{bg_sdg9}
+United Nations Department of Economic and Social Affairs (UN DESA), ``Sustainable Development Goal 9: Build Resilient Infrastructure, Promote Inclusive and Sustainable Industrialization and Foster Innovation (Target 9.5),'' Available: \texttt{https://sdgs.un.org/goals/goal9}.
+
+\end{thebibliography}
+
+% ----- Appendices -----
+\newpage
+\appendix
+\renewcommand{\thechapter}{\Alph{chapter}}
+\renewcommand{\thesection}{\Roman{section}}
+
+\section{Appendix A: Similarity report, AI Generated report}
+\textit{Attach the official Turnitin Similarity Report and AI-Generated Content Report (both required to be below 25\% per Department of CSE, BMSCE Mini Project Guidelines) after compiling this document to PDF.}
+\clearpage
+
+\end{document}

@@ -1,0 +1,39 @@
+======================================================================
+  Review 3 Raft KV Store - Correctness Verification Gate Report
+======================================================================
+Timestamp (UTC): 2026-12-10T17:37:35.693218+00:00
+Overall Status : PASS
+Total Duration : 62.46s
+
+Policy STANDARD (seed=4201): PASS (15.49s)
+  [PASS] leader_crash_survival_and_rejoin: Old leader 1 killed -> new leader 2; 12 keys intact & repaired (All 3 nodes converged with identical KV map (12 keys))
+  [PASS] live_network_partition_and_heal: Isolated leader 2 blocked (HTTP 0/TimeoutError: timed out); majority leader 3 committed 2 writes; healed & converged (node 2 now FOLLOWER term=4)
+  [PASS] client_dedup_and_delete_idempotency: Replay seq=101 returned cached=True (orig idx=27) without overwriting v2; DELETE absent/present/replay verified
+  [PASS] full_cluster_restart_durability: All 3 nodes stopped & restarted cleanly (leader=1); WAL & KV intact (All 3 nodes converged with identical KV map (18 keys))
+  [PASS] bounded_single_key_linearizability: Linearizable (12 completed + 0 uncertain ops; visited 12 states)
+  [PASS] election_safety_and_apply_invariants: Checked 161 status snapshots across 4 terms; violations=0
+
+Policy ADAPTIVE (seed=4301): PASS (15.80s)
+  [PASS] leader_crash_survival_and_rejoin: Old leader 1 killed -> new leader 2; 12 keys intact & repaired (All 3 nodes converged with identical KV map (12 keys))
+  [PASS] live_network_partition_and_heal: Isolated leader 2 blocked (HTTP 0/TimeoutError: timed out); majority leader 3 committed 2 writes; healed & converged (node 2 now FOLLOWER term=4)
+  [PASS] client_dedup_and_delete_idempotency: Replay seq=101 returned cached=True (orig idx=27) without overwriting v2; DELETE absent/present/replay verified
+  [PASS] full_cluster_restart_durability: All 3 nodes stopped & restarted cleanly (leader=1); WAL & KV intact (All 3 nodes converged with identical KV map (18 keys))
+  [PASS] bounded_single_key_linearizability: Linearizable (12 completed + 0 uncertain ops; visited 12 states)
+  [PASS] election_safety_and_apply_invariants: Checked 155 status snapshots across 4 terms; violations=0
+
+Policy BACKOFF (seed=4401): PASS (15.28s)
+  [PASS] leader_crash_survival_and_rejoin: Old leader 1 killed -> new leader 3; 12 keys intact & repaired (All 3 nodes converged with identical KV map (12 keys))
+  [PASS] live_network_partition_and_heal: Isolated leader 3 blocked (HTTP 0/TimeoutError: timed out); majority leader 2 committed 2 writes; healed & converged (node 3 now FOLLOWER term=6)
+  [PASS] client_dedup_and_delete_idempotency: Replay seq=101 returned cached=True (orig idx=27) without overwriting v2; DELETE absent/present/replay verified
+  [PASS] full_cluster_restart_durability: All 3 nodes stopped & restarted cleanly (leader=1); WAL & KV intact (All 3 nodes converged with identical KV map (18 keys))
+  [PASS] bounded_single_key_linearizability: Linearizable (12 completed + 0 uncertain ops; visited 12 states)
+  [PASS] election_safety_and_apply_invariants: Checked 144 status snapshots across 4 terms; violations=0
+
+Policy COMBINED (seed=4501): PASS (15.89s)
+  [PASS] leader_crash_survival_and_rejoin: Old leader 1 killed -> new leader 3; 12 keys intact & repaired (All 3 nodes converged with identical KV map (12 keys))
+  [PASS] live_network_partition_and_heal: Isolated leader 3 blocked (HTTP 0/TimeoutError: timed out); majority leader 2 committed 2 writes; healed & converged (node 3 now FOLLOWER term=4)
+  [PASS] client_dedup_and_delete_idempotency: Replay seq=101 returned cached=True (orig idx=27) without overwriting v2; DELETE absent/present/replay verified
+  [PASS] full_cluster_restart_durability: All 3 nodes stopped & restarted cleanly (leader=1); WAL & KV intact (All 3 nodes converged with identical KV map (18 keys))
+  [PASS] bounded_single_key_linearizability: Linearizable (12 completed + 0 uncertain ops; visited 12 states)
+  [PASS] election_safety_and_apply_invariants: Checked 153 status snapshots across 4 terms; violations=0
+

@@ -1,0 +1,303 @@
+{
+  "timestampUtc": "2026-12-10T17:37:35.693218+00:00",
+  "allPassed": true,
+  "totalDurationSec": 62.46,
+  "policies": [
+    {
+      "policy": "STANDARD",
+      "seed": 4201,
+      "passed": true,
+      "durationSec": 15.49,
+      "tests": [
+        {
+          "name": "leader_crash_survival_and_rejoin",
+          "passed": true,
+          "detail": "Old leader 1 killed -> new leader 2; 12 keys intact & repaired (All 3 nodes converged with identical KV map (12 keys))"
+        },
+        {
+          "name": "live_network_partition_and_heal",
+          "passed": true,
+          "detail": "Isolated leader 2 blocked (HTTP 0/TimeoutError: timed out); majority leader 3 committed 2 writes; healed & converged (node 2 now FOLLOWER term=4)"
+        },
+        {
+          "name": "client_dedup_and_delete_idempotency",
+          "passed": true,
+          "detail": "Replay seq=101 returned cached=True (orig idx=27) without overwriting v2; DELETE absent/present/replay verified"
+        },
+        {
+          "name": "full_cluster_restart_durability",
+          "passed": true,
+          "detail": "All 3 nodes stopped & restarted cleanly (leader=1); WAL & KV intact (All 3 nodes converged with identical KV map (18 keys))"
+        },
+        {
+          "name": "bounded_single_key_linearizability",
+          "passed": true,
+          "detail": "Linearizable (12 completed + 0 uncertain ops; visited 12 states)",
+          "details": {
+            "totalOps": 12,
+            "completedOps": 12,
+            "linearOrder": [
+              2,
+              1,
+              4,
+              3,
+              5,
+              7,
+              6,
+              8,
+              9,
+              10,
+              11,
+              12
+            ]
+          }
+        },
+        {
+          "name": "election_safety_and_apply_invariants",
+          "passed": true,
+          "detail": "Checked 161 status snapshots across 4 terms; violations=0",
+          "details": {
+            "samplesCollected": 161,
+            "leadersByTerm": {
+              "1": [
+                1
+              ],
+              "3": [
+                2
+              ],
+              "4": [
+                3
+              ],
+              "5": [
+                1
+              ]
+            },
+            "violations": []
+          }
+        }
+      ]
+    },
+    {
+      "policy": "ADAPTIVE",
+      "seed": 4301,
+      "passed": true,
+      "durationSec": 15.8,
+      "tests": [
+        {
+          "name": "leader_crash_survival_and_rejoin",
+          "passed": true,
+          "detail": "Old leader 1 killed -> new leader 2; 12 keys intact & repaired (All 3 nodes converged with identical KV map (12 keys))"
+        },
+        {
+          "name": "live_network_partition_and_heal",
+          "passed": true,
+          "detail": "Isolated leader 2 blocked (HTTP 0/TimeoutError: timed out); majority leader 3 committed 2 writes; healed & converged (node 2 now FOLLOWER term=4)"
+        },
+        {
+          "name": "client_dedup_and_delete_idempotency",
+          "passed": true,
+          "detail": "Replay seq=101 returned cached=True (orig idx=27) without overwriting v2; DELETE absent/present/replay verified"
+        },
+        {
+          "name": "full_cluster_restart_durability",
+          "passed": true,
+          "detail": "All 3 nodes stopped & restarted cleanly (leader=1); WAL & KV intact (All 3 nodes converged with identical KV map (18 keys))"
+        },
+        {
+          "name": "bounded_single_key_linearizability",
+          "passed": true,
+          "detail": "Linearizable (12 completed + 0 uncertain ops; visited 12 states)",
+          "details": {
+            "totalOps": 12,
+            "completedOps": 12,
+            "linearOrder": [
+              1,
+              3,
+              2,
+              4,
+              5,
+              6,
+              7,
+              9,
+              8,
+              10,
+              11,
+              12
+            ]
+          }
+        },
+        {
+          "name": "election_safety_and_apply_invariants",
+          "passed": true,
+          "detail": "Checked 155 status snapshots across 4 terms; violations=0",
+          "details": {
+            "samplesCollected": 155,
+            "leadersByTerm": {
+              "1": [
+                1
+              ],
+              "3": [
+                2
+              ],
+              "4": [
+                3
+              ],
+              "5": [
+                1
+              ]
+            },
+            "violations": []
+          }
+        }
+      ]
+    },
+    {
+      "policy": "BACKOFF",
+      "seed": 4401,
+      "passed": true,
+      "durationSec": 15.28,
+      "tests": [
+        {
+          "name": "leader_crash_survival_and_rejoin",
+          "passed": true,
+          "detail": "Old leader 1 killed -> new leader 3; 12 keys intact & repaired (All 3 nodes converged with identical KV map (12 keys))"
+        },
+        {
+          "name": "live_network_partition_and_heal",
+          "passed": true,
+          "detail": "Isolated leader 3 blocked (HTTP 0/TimeoutError: timed out); majority leader 2 committed 2 writes; healed & converged (node 3 now FOLLOWER term=6)"
+        },
+        {
+          "name": "client_dedup_and_delete_idempotency",
+          "passed": true,
+          "detail": "Replay seq=101 returned cached=True (orig idx=27) without overwriting v2; DELETE absent/present/replay verified"
+        },
+        {
+          "name": "full_cluster_restart_durability",
+          "passed": true,
+          "detail": "All 3 nodes stopped & restarted cleanly (leader=1); WAL & KV intact (All 3 nodes converged with identical KV map (18 keys))"
+        },
+        {
+          "name": "bounded_single_key_linearizability",
+          "passed": true,
+          "detail": "Linearizable (12 completed + 0 uncertain ops; visited 12 states)",
+          "details": {
+            "totalOps": 12,
+            "completedOps": 12,
+            "linearOrder": [
+              1,
+              3,
+              2,
+              4,
+              5,
+              6,
+              7,
+              10,
+              9,
+              8,
+              12,
+              11
+            ]
+          }
+        },
+        {
+          "name": "election_safety_and_apply_invariants",
+          "passed": true,
+          "detail": "Checked 144 status snapshots across 4 terms; violations=0",
+          "details": {
+            "samplesCollected": 144,
+            "leadersByTerm": {
+              "1": [
+                1
+              ],
+              "3": [
+                3
+              ],
+              "6": [
+                2
+              ],
+              "7": [
+                1
+              ]
+            },
+            "violations": []
+          }
+        }
+      ]
+    },
+    {
+      "policy": "COMBINED",
+      "seed": 4501,
+      "passed": true,
+      "durationSec": 15.89,
+      "tests": [
+        {
+          "name": "leader_crash_survival_and_rejoin",
+          "passed": true,
+          "detail": "Old leader 1 killed -> new leader 3; 12 keys intact & repaired (All 3 nodes converged with identical KV map (12 keys))"
+        },
+        {
+          "name": "live_network_partition_and_heal",
+          "passed": true,
+          "detail": "Isolated leader 3 blocked (HTTP 0/TimeoutError: timed out); majority leader 2 committed 2 writes; healed & converged (node 3 now FOLLOWER term=4)"
+        },
+        {
+          "name": "client_dedup_and_delete_idempotency",
+          "passed": true,
+          "detail": "Replay seq=101 returned cached=True (orig idx=27) without overwriting v2; DELETE absent/present/replay verified"
+        },
+        {
+          "name": "full_cluster_restart_durability",
+          "passed": true,
+          "detail": "All 3 nodes stopped & restarted cleanly (leader=1); WAL & KV intact (All 3 nodes converged with identical KV map (18 keys))"
+        },
+        {
+          "name": "bounded_single_key_linearizability",
+          "passed": true,
+          "detail": "Linearizable (12 completed + 0 uncertain ops; visited 12 states)",
+          "details": {
+            "totalOps": 12,
+            "completedOps": 12,
+            "linearOrder": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              9,
+              8,
+              10,
+              11,
+              12
+            ]
+          }
+        },
+        {
+          "name": "election_safety_and_apply_invariants",
+          "passed": true,
+          "detail": "Checked 153 status snapshots across 4 terms; violations=0",
+          "details": {
+            "samplesCollected": 153,
+            "leadersByTerm": {
+              "1": [
+                1
+              ],
+              "3": [
+                3
+              ],
+              "4": [
+                2
+              ],
+              "5": [
+                1
+              ]
+            },
+            "violations": []
+          }
+        }
+      ]
+    }
+  ]
+}
